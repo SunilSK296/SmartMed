@@ -1,0 +1,52 @@
+# SmartMed - local stack
+#   docker compose up -d mongo              -> only MongoDB (single-node replica set, transactions enabled); run backend/frontend from VS Code
+#   docker compose --profile app up -d --build -> MongoDB + backend + frontend (http://localhost:8082)
+# Demo data is generated on first start of the backend when SEED_ENABLED=true (default below for the app profile).
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: smartmed-mongo
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - smartmed-mongo-data:/data/db
+    healthcheck:
+      # initiates the single-node replica set on first start (idempotent) and reports healthy once it is PRIMARY
+      test: >
+        mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }" &&
+        mongosh --quiet --eval "db.hello().isWritablePrimary" | grep -q true
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  backend:
+    profiles: ["app"]
+    build: ./smartmed-backend
+    container_name: smartmed-backend
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: "8081"
+      MONGODB_URI: mongodb://mongo:27017/smartmed?directConnection=true
+      MONGODB_TRANSACTIONS: "true"
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-smartmed-jwt-secret-key-0123456789}
+      SEED_ENABLED: ${SEED_ENABLED:-true}
+      SEED_RESET: ${SEED_RESET:-false}
+      CORS_ALLOWED_ORIGINS: http://localhost:8082,http://localhost:5173
+    ports:
+      - "8081:8081"
+
+  frontend:
+    profiles: ["app"]
+    build: ./smartmed-frontend
+    container_name: smartmed-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8082:80"
+
+volumes:
+  smartmed-mongo-data:

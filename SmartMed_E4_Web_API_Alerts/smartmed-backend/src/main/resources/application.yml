@@ -1,0 +1,94 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: smartmed-backend
+  data:
+    mongodb:
+      # Single-node REPLICA SET (needed for multi-document transactions); directConnection=true lets host tools connect to it (see README / docker-compose.yml)
+      uri: ${MONGODB_URI:mongodb://localhost:27017/smartmed?directConnection=true}
+      auto-index-creation: true
+    web:
+      pageable:
+        max-page-size: 200
+        default-page-size: 20
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  mvc:
+    problemdetails:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+smartmed:
+  jwt:
+    # >= 32 characters. Override with JWT_SECRET. This default is for local development ONLY.
+    secret: ${JWT_SECRET:dev-only-change-me-smartmed-jwt-secret-key-0123456789}
+    expiration: ${JWT_EXPIRATION:PT8H}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://sharp-modem-deals-len.trycloudflare.com }
+  departments:
+    - Emergency
+    - ICU
+    - Surgery
+    - Pediatrics
+    - General Ward
+    - Oncology
+    - Outpatient
+  engine:
+    workers: ${ENGINE_WORKERS:8}
+    queue-capacity: ${ENGINE_QUEUE_CAPACITY:10000}
+    max-attempts: ${ENGINE_MAX_ATTEMPTS:4}
+    lock-timeout-ms: ${ENGINE_LOCK_TIMEOUT_MS:5000}
+    retry-base-delay-ms: ${ENGINE_RETRY_BASE_DELAY_MS:100}
+    request-wait-ms: ${ENGINE_REQUEST_WAIT_MS:5000}
+    mode: ${ENGINE_MODE:SINGLE_WRITER}
+    batch-size: ${ENGINE_BATCH_SIZE:16}
+  database:
+    # true requires a replica set (docker-compose.yml starts one). Set false for a standalone mongod:
+    # correctness is then provided by the write-ahead allocation journal + per-batch idempotency markers.
+    transactions: ${MONGODB_TRANSACTIONS:true}
+  priority:
+    # configurable weights W1..W4 (normalised to sum 1); supplier lead time is intentionally NOT a factor
+    weights:
+      stock: ${PRIORITY_W_STOCK:0.40}
+      consumption: ${PRIORITY_W_CONSUMPTION:0.25}
+      criticality: ${PRIORITY_W_CRITICALITY:0.20}
+      expiry: ${PRIORITY_W_EXPIRY:0.15}
+    cover-horizon-days: ${PRIORITY_COVER_HORIZON_DAYS:14}
+    emergency-default-score: 1000
+  restock:
+    rejection-cooldown-hours: ${RESTOCK_REJECTION_COOLDOWN_HOURS:24}
+    target-stock-multiplier: 3
+    target-days-of-cover: 30
+  monitor:
+    expiry-sweep-cron: "0 0 * * * *"      # hourly
+    consumption-window-days: 30
+  notifications:
+    max-attempts: 5
+    retry-delay-ms: 5000
+    dispatch-interval-ms: 2000
+  metrics:
+    broadcast-interval-ms: 3000           # NFR-20: metrics refreshed within 5 s
+  seed:
+    enabled: ${SEED_ENABLED:false}
+    reset: ${SEED_RESET:false}
+    history-days: 30
+  demo:
+    enabled: true

@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "MongoDB (docker compose)", "type": "shell", "command": "docker compose up -d mongo", "problemMatcher": [] },
+    { "label": "Frontend dev server", "type": "shell", "command": "npm install; npm run dev", "options": { "cwd": "${workspaceFolder}/smartmed-frontend" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "Backend tests", "type": "shell", "command": ".\\mvnw.cmd test", "options": { "cwd": "${workspaceFolder}/smartmed-backend" }, "problemMatcher": [] }
+  ]
+}

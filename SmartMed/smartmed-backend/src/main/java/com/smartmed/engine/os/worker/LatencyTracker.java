@@ -19,7 +19,7 @@ final class LatencyTracker {
         count.increment();
         total.add(ms);
         max.accumulateAndGet(ms, Math::max);
-        ring.set((int) (cursor.getAndIncrement() % RING), ms);
+        ring.set((int) (cursor.getAndIncrement() & (RING - 1)), ms);
     }
 
     double average() {
@@ -32,19 +32,14 @@ final class LatencyTracker {
     }
 
     double p95() {
-        long n = Math.min(cursor.get(), RING);
-        if (n == 0) {
-            return 0;
-        }
-        long[] copy = new long[(int) n];
-        for (int i = 0; i < n; i++) {
-            copy[i] = ring.get(i);
-        }
-        Arrays.sort(copy);
-        return copy[(int) Math.min(n - 1, Math.ceil(n * 0.95) - 1)];
+        return percentile(0.95);
     }
 
     double p99() {
+        return percentile(0.99);
+    }
+
+    private double percentile(double q) {
         long n = Math.min(cursor.get(), RING);
         if (n == 0) {
             return 0;
@@ -54,6 +49,6 @@ final class LatencyTracker {
             copy[i] = ring.get(i);
         }
         Arrays.sort(copy);
-        return copy[(int) Math.min(n - 1, Math.ceil(n * 0.99) - 1)];
+        return copy[(int) Math.min(n - 1, Math.ceil(n * q) - 1)];
     }
 }

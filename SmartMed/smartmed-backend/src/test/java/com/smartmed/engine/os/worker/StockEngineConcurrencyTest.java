@@ -524,4 +524,72 @@ class StockEngineConcurrencyTest {
         }
         assertEquals(coldCount, otherProcessed, "Cold partitions must share the remaining 100 events");
     }
+
+    // ------------------------------------------------------------ 12. Fault isolation & inFlight cleanup
+    @Test
+    @DisplayName("12. Store.register failure cleans up inFlight so a subsequent retry succeeds")
+    void storeRegisterFailureDoesNotLeakInFlight() throws Exception {
+        AtomicInteger failFirst = new AtomicInteger(1);
+        com.smartmed.engine.os.events.EventStore flakyStore = new com.smartmed.engine.os.events.EventStore() {
+            @Override
+            public com.smartmed.engine.os.events.RegisterResult register(StockEvent e) {
+                if (failFirst.getAndDecrement() > 0) {
+                    throw new RuntimeException("Simulated transient store outage");
+                }
+                return store.register(e);
+            }
+            @Override public void markProcessing(String id, String worker, int attempt) { store.markProcessing(id, worker, attempt); }
+            @Override public void markRetry(String id, int attempt, String err) { store.markRetry(id, attempt, err); }
+            @Override public void markCompleted(EventResult r) { store.markCompleted(r); }
+            @Override public void markFailed(EventResult r, boolean retryable) { store.markFailed(r, retryable); }
+            @Override public void recordDuplicate(String id) { store.recordDuplicate(id); }
+            @Override public List<StockEvent> findRecoverable(int limit) { return store.findRecoverable(limit); }
+            @Override public java.util.Optional<com.smartmed.engine.os.events.StoredEvent> find(String id) { return store.find(id); }
+        };
+
+        engine = new StockEngine(ledger, flakyStore, new StockEngineConfig(2, 100, 4, 5000, 10));
+        engine.start();
+        ledger.addBatch("flaky-med", "B1", 100, TODAY.plusDays(100));
+
+        StockEvent ev = event("reg-fail-1", StockEventType.CONSUMPTION, "flaky-med", 5);
+        assertThrows(RuntimeException.class, () -> engine.submit(ev));
+
+        // Must NOT hang as an orphaned in-flight duplicate; must succeed on retry
+        EventResult res = engine.submit(ev).future().get(5, TimeUnit.SECONDS);
+        assertTrue(res.isSuccess());
+        assertEquals(95, ledger.total("flaky-med"));
+    }
+
+    @Test
+    @DisplayName("13. Transient RuntimeExceptions during batch replay retry cleanly without halting partition")
+    void transientBatchRuntimeExceptionsDoNotHaltPartition() throws Exception {
+        UnitOfWork txUow = new UnitOfWork() {
+            @Override public <T> T inTransaction(Supplier<T> work) { return work.get(); }
+            @Override public boolean isTransactional() { return true; }
+        };
+        engine = new StockEngine(ledger, store,
+                new StockEngineConfig(1, 1000, 4, 5000, 10, StockEngineConfig.Mode.SINGLE_WRITER, 16),
+                Clock.systemUTC(), txUow);
+        engine.start();
+        ledger.addBatch("rt-med", "B1", 1000, TODAY.plusDays(100));
+
+        AtomicInteger remainingTransient = new AtomicInteger(10);
+        ledger.setBeforeApplyHook("rt-med", () -> {
+            if (remainingTransient.getAndDecrement() > 0) {
+                throw new IllegalStateException("Transient DB blip");
+            }
+        });
+
+        List<CompletableFuture<EventResult>> futures = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            futures.add(engine.submit(event("rt-" + i, StockEventType.CONSUMPTION, "rt-med", 2)).future());
+        }
+        for (CompletableFuture<EventResult> f : futures) {
+            EventResult r = f.get(10, TimeUnit.SECONDS);
+            assertTrue(r.isSuccess(), "Expected retry recovery, got: " + r.errorMessage());
+        }
+        assertFalse(engine.metrics().partitions().get(0).halted(),
+                "Transient RuntimeExceptions must not permanently halt the partition");
+        assertEquals(984, ledger.total("rt-med"));
+    }
 }

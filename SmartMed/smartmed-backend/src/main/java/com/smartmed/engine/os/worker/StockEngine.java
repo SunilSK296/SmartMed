@@ -271,7 +271,13 @@ public class StockEngine {
             return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, future);
         }
 
-        RegisterResult reg = store.register(event);
+        RegisterResult reg;
+        try {
+            reg = store.register(event);
+        } catch (Throwable t) {
+            inFlight.remove(event.eventId(), future);
+            throw t;
+        }
         if (!reg.created()) {
             duplicates.increment();
             safeStore(() -> store.recordDuplicate(event.eventId()));
@@ -486,7 +492,6 @@ public class StockEngine {
             LOG.log(System.Logger.Level.WARNING, "Batch rolled back; replaying one by one. Cause: " + batchError);
             for (QueuedEvent qe : batch) {
                 replaySingleInOwnTransaction(p, ws, qe);
-                processing.decrementAndGet();
             }
         }
     }
@@ -496,6 +501,12 @@ public class StockEngine {
         ws.eventId = ev.eventId();
         ws.medicineId = ev.medicineId();
         try {
+            if (partitions[p].halted) {
+                EventResult r = failure(ev, "PARTITION_HALTED", "Partition is halted", ws.name, qe.attempt(), qe);
+                safeStore(() -> store.markFailed(r, true));
+                finish(ev, r, ws, false);
+                return;
+            }
             LedgerResult lr = uow.inTransaction(() -> ledger.apply(ev));
             long ms = elapsedMs(qe);
             EventResult r = new EventResult(ev.eventId(), ev.type(), ev.medicineId(), EventStatus.COMPLETED,
@@ -506,12 +517,14 @@ public class StockEngine {
         } catch (StockOperationException ex) {
             handleFailure(p, ws, qe, ex.getCode(), ex.getMessage(), ex.isRetryable());
         } catch (Throwable ex) {
-            recordPartitionFailure(p, ws);
             if (ex instanceof Error) {
+                recordPartitionFailure(p, ws);
                 handleFailure(p, ws, qe, "INTERNAL_ERROR", String.valueOf(ex.getMessage()), false);
             } else {
                 handleFailure(p, ws, qe, "TRANSIENT_FAILURE", String.valueOf(ex.getMessage()), true);
             }
+        } finally {
+            processing.decrementAndGet();
         }
     }
 
@@ -538,8 +551,8 @@ public class StockEngine {
         } catch (StockOperationException ex) {
             handleFailure(p, ws, qe, ex.getCode(), ex.getMessage(), ex.isRetryable());
         } catch (Throwable ex) {
-            recordPartitionFailure(p, ws);
             if (ex instanceof Error) {
+                recordPartitionFailure(p, ws);
                 handleFailure(p, ws, qe, "INTERNAL_ERROR", String.valueOf(ex.getMessage()), false);
             } else {
                 handleFailure(p, ws, qe, "TRANSIENT_FAILURE", String.valueOf(ex.getMessage()), true);
@@ -551,13 +564,17 @@ public class StockEngine {
 
     private void handleFailure(int p, WorkerState ws, QueuedEvent qe, String code, String message, boolean retryable) {
         StockEvent ev = qe.event();
-        if (retryable && qe.attempt() < config.maxAttempts() && !partitions[p].halted) {
+        if (retryable && qe.attempt() < config.maxAttempts() && !partitions[p].halted && running.get()) {
             retried.increment();
             safeStore(() -> store.markRetry(ev.eventId(), qe.attempt(), message));
             long delay = Math.min(5_000L, config.retryBaseDelayMs() * (1L << (qe.attempt() - 1)));
             pendingRetries.incrementAndGet();
-            retryScheduler.schedule(() -> requeueFront(p, qe.nextAttempt()), delay, TimeUnit.MILLISECONDS);
-            return;
+            try {
+                retryScheduler.schedule(() -> requeueFront(p, qe.nextAttempt()), delay, TimeUnit.MILLISECONDS);
+                return;
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                pendingRetries.decrementAndGet();
+            }
         }
         EventResult r = failure(ev, code, message, ws.name, qe.attempt(), qe);
         safeStore(() -> store.markFailed(r, retryable));
@@ -565,12 +582,20 @@ public class StockEngine {
     }
 
     private void requeueFront(int p, QueuedEvent qe) {
-        if (!running.get() || partitions[p].halted) {
+        try {
+            if (!running.get() || partitions[p].halted) {
+                String code = partitions[p].halted ? "PARTITION_HALTED" : "ENGINE_STOPPED";
+                String msg = partitions[p].halted ? "Partition is halted" : "Stock engine is shutting down";
+                WorkerState ws = workerStates.get(p);
+                EventResult r = failure(qe.event(), code, msg, ws.name, qe.attempt(), qe);
+                safeStore(() -> store.markFailed(r, true));
+                finish(qe.event(), r, ws, false);
+                return;
+            }
+            partitionQueues[p].offerFirst(qe);
+        } finally {
             pendingRetries.decrementAndGet();
-            return;
         }
-        partitionQueues[p].offerFirst(qe);
-        pendingRetries.decrementAndGet();
     }
 
     // ------------------------------------------------------------------ baseline mode consumer
@@ -627,28 +652,42 @@ public class StockEngine {
 
     private void handleBaselineFailure(WorkerState ws, QueuedEvent qe, String code, String message, boolean retryable) {
         StockEvent ev = qe.event();
-        if (retryable && qe.attempt() < config.maxAttempts()) {
+        if (retryable && qe.attempt() < config.maxAttempts() && running.get()) {
             retried.increment();
             safeStore(() -> store.markRetry(ev.eventId(), qe.attempt(), message));
             long delay = Math.min(5_000L, config.retryBaseDelayMs() * (1L << (qe.attempt() - 1)));
             pendingRetries.incrementAndGet();
-            retryScheduler.schedule(() -> requeueBaseline(qe.nextAttempt()), delay, TimeUnit.MILLISECONDS);
-            return;
+            try {
+                retryScheduler.schedule(() -> requeueBaseline(ws, qe.nextAttempt()), delay, TimeUnit.MILLISECONDS);
+                return;
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                pendingRetries.decrementAndGet();
+            }
         }
         EventResult r = failure(ev, code, message, ws.name, qe.attempt(), qe);
         safeStore(() -> store.markFailed(r, retryable));
         finish(ev, r, ws, false);
     }
 
-    private void requeueBaseline(QueuedEvent qe) {
+    private void requeueBaseline(WorkerState ws, QueuedEvent qe) {
         if (!running.get()) {
             pendingRetries.decrementAndGet();
+            EventResult r = failure(qe.event(), "ENGINE_STOPPED", "Stock engine is shutting down", ws.name, qe.attempt(), qe);
+            safeStore(() -> store.markFailed(r, true));
+            finish(qe.event(), r, ws, false);
             return;
         }
         if (sharedQueue.offer(qe)) {
             pendingRetries.decrementAndGet();
         } else {
-            retryScheduler.schedule(() -> requeueBaseline(qe), 100, TimeUnit.MILLISECONDS);
+            try {
+                retryScheduler.schedule(() -> requeueBaseline(ws, qe), 100, TimeUnit.MILLISECONDS);
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                pendingRetries.decrementAndGet();
+                EventResult r = failure(qe.event(), "ENGINE_STOPPED", "Stock engine is shutting down", ws.name, qe.attempt(), qe);
+                safeStore(() -> store.markFailed(r, true));
+                finish(qe.event(), r, ws, false);
+            }
         }
     }
 

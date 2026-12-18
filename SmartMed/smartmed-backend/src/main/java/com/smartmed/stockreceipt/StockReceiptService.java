@@ -60,12 +60,30 @@ public class StockReceiptService {
 
     public List<StockReceipt> receive(StockReceiptRequest r, AuthUser user) {
         PurchaseOrder po = orders.order(r.purchaseOrderId());
+        String base = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? UUID.randomUUID().toString()
+                : r.idempotencyKey().trim();
+        // Check idempotent replay first so retrying the final receipt on an already-RECEIVED order still succeeds.
+        boolean hasExplicitKey = r.idempotencyKey() != null && !r.idempotencyKey().isBlank();
+        if (hasExplicitKey && !r.lines().isEmpty()) {
+            List<StockReceipt> replayed = new ArrayList<>();
+            boolean allPresent = true;
+            for (StockReceiptRequest.Line l : r.lines()) {
+                var existing = receipts.findByEventId(eventId(base, l));
+                if (existing.isPresent()) {
+                    replayed.add(existing.get());
+                } else {
+                    allPresent = false;
+                    break;
+                }
+            }
+            if (allPresent) {
+                return replayed;
+            }
+        }
         if (po.status == PoStatus.CANCELLED || po.status == PoStatus.RECEIVED) {
             throw ApiException.conflict("INVALID_STATE", "Order " + po.poNumber + " is " + po.status);
         }
         List<PurchaseOrderItem> items = orders.get(po.id).items();
-        String base = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? UUID.randomUUID().toString()
-                : r.idempotencyKey().trim();
         // validate every line before touching stock (all-or-nothing validation), summing multi-batch lines per medicine
         Map<String, Long> pendingByMedicine = new java.util.HashMap<>();
         for (StockReceiptRequest.Line l : r.lines()) {

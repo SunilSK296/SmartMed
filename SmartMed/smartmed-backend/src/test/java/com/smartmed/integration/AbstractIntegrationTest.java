@@ -13,13 +13,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.MongoDBContainer;
-import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
  * Base class of the integration tests: a real MongoDB 7 <b>replica set</b> (so multi-document transactions work) is
- * started with Testcontainers and the application is started on a random port with freshly generated demo data.
+ * started with Testcontainers (singleton container shared across IT classes so Spring's cached context stays valid)
+ * and the application is started on a random port with freshly generated demo data.
  * The tests are skipped automatically when Docker is not available.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -27,8 +28,13 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers(disabledWithoutDocker = true)
 abstract class AbstractIntegrationTest {
 
-    @Container
     static final MongoDBContainer MONGO = new MongoDBContainer("mongo:7.0");
+
+    static {
+        if (DockerClientFactory.instance().isDockerAvailable()) {
+            MONGO.start();
+        }
+    }
 
     @DynamicPropertySource
     static void mongoProps(DynamicPropertyRegistry r) {

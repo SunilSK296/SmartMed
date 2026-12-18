@@ -129,9 +129,10 @@ class EngineAndDatabaseIT extends AbstractIntegrationTest {
     @Test void everyStockEventIsAudited() throws Exception {
         Medicine m = freshMedicine("IT-AUD", 100);
         engine.submit(consume("it-aud-1", m.id, 7)).future().get(10, TimeUnit.SECONDS);
-        JsonNode logs = get("/api/v1/audit-logs?medicineId=" + m.id, manager()).json().get("content");
-        assertTrue(eventually(5000, () -> get("/api/v1/audit-logs?medicineId=" + m.id, manager()).json().get("totalElements").asInt() > 0));
-        JsonNode row = get("/api/v1/audit-logs?medicineId=" + m.id, manager()).json().get("content").get(0);
+        String url = "/api/v1/audit-logs?medicineId=" + m.id + "&action=STOCK_CONSUMPTION";
+        assertTrue(eventually(5000, () -> get(url, manager()).json().get("totalElements").asInt() > 0));
+        JsonNode logs = get(url, manager()).json().get("content");
+        JsonNode row = logs.get(0);
         assertEquals("STOCK_CONSUMPTION", row.get("action").asText());
         assertEquals("it", row.get("username").asText());
         assertNotNull(row.get("timestamp"));

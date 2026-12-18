@@ -66,11 +66,16 @@ public class StockReceiptService {
         List<PurchaseOrderItem> items = orders.get(po.id).items();
         String base = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? UUID.randomUUID().toString()
                 : r.idempotencyKey().trim();
-        // validate every line before touching stock (all-or-nothing validation)
+        // validate every line before touching stock (all-or-nothing validation), summing multi-batch lines per medicine
+        Map<String, Long> pendingByMedicine = new java.util.HashMap<>();
         for (StockReceiptRequest.Line l : r.lines()) {
             PurchaseOrderItem it = items.stream().filter(x -> x.medicineId.equals(l.medicineId())).findFirst()
                     .orElseThrow(() -> ApiException.badRequest("Medicine " + l.medicineId() + " is not on order " + po.poNumber));
-            if (it.quantityReceived + l.quantity() > it.quantityOrdered && receipts.findByEventId(eventId(base, l)).isEmpty()) {
+            if (receipts.findByEventId(eventId(base, l)).isPresent()) {
+                continue;
+            }
+            long cumulative = pendingByMedicine.merge(l.medicineId(), l.quantity(), Long::sum);
+            if (it.quantityReceived + cumulative > it.quantityOrdered) {
                 throw ApiException.unprocessable("OVER_RECEIPT", "Only " + (it.quantityOrdered - it.quantityReceived)
                         + " units of " + it.medicineName + " are still expected");
             }

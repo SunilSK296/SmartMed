@@ -88,14 +88,18 @@ public class InventoryMonitorService {
     /** Asynchronous, coalesced re-evaluation (called after every stock event). */
     public void scheduleEvaluate(String medicineId) {
         if (pending.add(medicineId)) {
-            executor.submit(() -> {
+            try {
+                executor.submit(() -> {
+                    pending.remove(medicineId);
+                    try {
+                        evaluate(medicineId);
+                    } catch (RuntimeException e) {
+                        LOG.warn("Inventory evaluation of {} failed: {}", medicineId, e.getMessage());
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException e) {
                 pending.remove(medicineId);
-                try {
-                    evaluate(medicineId);
-                } catch (RuntimeException e) {
-                    LOG.warn("Inventory evaluation of {} failed: {}", medicineId, e.getMessage());
-                }
-            });
+            }
         }
     }
 

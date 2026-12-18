@@ -108,6 +108,7 @@ class ConsumptionServiceTest {
     @Test void uploadSheetProcessesValidRowsAndReportsFailuresIndependently() {
         String csv = "Medicine,Quantity,Department\n"
                 + "m1,10,ICU\n"
+                + "m1,badqty,ICU\n"
                 + "unknownMed,5,Emergency\n";
         org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile(
                 "file", "sheet.csv", "text/csv", csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -116,21 +117,24 @@ class ConsumptionServiceTest {
                 EventStatus.COMPLETED, ok(((StockEvent) i.getArgument(0)).eventId(), 90), false));
 
         ConsumptionUploadResult res = service.uploadSheet(file, staff);
-        assertEquals(2, res.totalRows());
+        assertEquals(3, res.totalRows());
         assertEquals(1, res.successfulRows());
-        assertEquals(1, res.failedRows());
+        assertEquals(2, res.failedRows());
         assertEquals(10, res.totalQuantityRecorded());
 
         assertEquals("COMPLETED", res.rows().get(0).status());
         assertEquals("FAILED", res.rows().get(1).status());
-        assertEquals("NOT_FOUND", res.rows().get(1).errorCode());
+        assertEquals("INVALID_QUANTITY", res.rows().get(1).errorCode());
+        assertEquals("FAILED", res.rows().get(2).status());
+        assertEquals("NOT_FOUND", res.rows().get(2).errorCode());
     }
 
-    @Test void generateTemplateReturnsCsvWithHeaders() {
+    @Test void generateTemplateReturnsCsvWithHeadersAndQuotesCommas() {
+        med.name = "Paracetamol, 500mg";
         when(medicines.findByActiveTrue()).thenReturn(List.of(med));
         byte[] template = service.generateTemplate();
         String str = new String(template, java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(str.contains("Medicine,Quantity,Department,Date"));
-        assertTrue(str.contains("Paracetamol"));
+        assertTrue(str.contains("\"Paracetamol, 500mg\""));
     }
 }

@@ -42,7 +42,7 @@ smartmed:
     secret: ${JWT_SECRET:dev-only-change-me-smartmed-jwt-secret-key-0123456789}
     expiration: ${JWT_EXPIRATION:PT8H}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://sharp-modem-deals-len.trycloudflare.com }
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
   departments:
     - Emergency
     - ICU

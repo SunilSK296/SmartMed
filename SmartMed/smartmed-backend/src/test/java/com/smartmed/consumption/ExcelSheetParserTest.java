@@ -121,5 +121,30 @@ class ExcelSheetParserTest {
         assertTrue(ExcelSheetParser.parse(null, "test.csv").isEmpty());
         assertTrue(ExcelSheetParser.parse(new byte[0], "test.csv").isEmpty());
     }
+
+    @Test
+    @DisplayName("Blank or invalid quantities yield 0 instead of defaulting to 1")
+    void invalidQuantitiesYieldZero() {
+        String csv = "Medicine,Quantity,Department,Notes\n"
+                + "Amoxicillin,,ICU,2026-11-16\n"
+                + "Paracetamol,abc,Emergency,note\n"
+                + "Insulin,10.5,ICU,note\n"
+                + "Ibuprofen,10.0,ICU,note\n";
+
+        List<ExcelSheetParser.RawRow> rows = ExcelSheetParser.parse(csv.getBytes(StandardCharsets.UTF_8), "badqty.csv");
+        assertEquals(4, rows.size());
+        assertEquals(0, rows.get(0).quantity());
+        assertEquals(0, rows.get(1).quantity());
+        assertEquals(0, rows.get(2).quantity());
+        assertEquals(10, rows.get(3).quantity());
+        assertNull(rows.get(0).consumedAt(), "Notes column must not be parsed as Date when no Date header exists");
+    }
+
+    @Test
+    @DisplayName("Corrupted ZIP bytes for xlsx throw IllegalArgumentException instead of CSV fallback")
+    void corruptedZipThrows() {
+        byte[] badZip = new byte[]{0x50, 0x4B, 0x03, 0x04, 0x00, 0x01, 0x02};
+        assertThrows(IllegalArgumentException.class, () -> ExcelSheetParser.parse(badZip, "corrupt.xlsx"));
+    }
 }
 

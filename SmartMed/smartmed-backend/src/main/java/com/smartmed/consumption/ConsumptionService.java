@@ -133,7 +133,12 @@ public class ConsumptionService {
             throw ApiException.badRequest("Failed to read file: " + e.getMessage());
         }
 
-        List<ExcelSheetParser.RawRow> rawRows = ExcelSheetParser.parse(bytes, filename);
+        List<ExcelSheetParser.RawRow> rawRows;
+        try {
+            rawRows = ExcelSheetParser.parse(bytes, filename);
+        } catch (IllegalArgumentException e) {
+            throw ApiException.badRequest(e.getMessage());
+        }
         if (rawRows.isEmpty()) {
             throw ApiException.badRequest("No data rows found in the uploaded sheet");
         }
@@ -224,16 +229,29 @@ public class ConsumptionService {
         String dept1 = props.departments().isEmpty() ? "ICU" : props.departments().get(0);
         String dept2 = props.departments().size() > 1 ? props.departments().get(1) : "Emergency";
         if (!active.isEmpty()) {
-            sb.append(active.get(0).name).append(",10,").append(dept1).append(",\n");
+            sb.append(csvCell(active.get(0).name)).append(",10,").append(csvCell(dept1)).append(",\n");
         } else {
-            sb.append("Amoxicillin 500mg,10,").append(dept1).append(",\n");
+            sb.append("Amoxicillin 500mg,10,").append(csvCell(dept1)).append(",\n");
         }
         if (active.size() > 1) {
-            sb.append(active.get(1).name).append(",25,").append(dept2).append(",\n");
+            sb.append(csvCell(active.get(1).name)).append(",25,").append(csvCell(dept2)).append(",\n");
         } else {
-            sb.append("Paracetamol 500mg,20,").append(dept2).append(",\n");
+            sb.append("Paracetamol 500mg,20,").append(csvCell(dept2)).append(",\n");
         }
         return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String csvCell(String s) {
+        if (s == null) {
+            return "";
+        }
+        if (!s.isEmpty() && (s.charAt(0) == '=' || s.charAt(0) == '+' || s.charAt(0) == '-' || s.charAt(0) == '@')) {
+            s = "'" + s;
+        }
+        if (s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0) {
+            return "\"" + s.replace("\"", "\"\"") + "\"";
+        }
+        return s;
     }
 
     private String canonical(String dep) {

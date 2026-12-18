@@ -200,9 +200,14 @@ class StockEngineLoadTest {
         String report = sb.toString();
         System.out.println(report);
 
-        // Write report to documentation/testing/results/engine-mode-comparison.txt
-        writeReport("documentation/testing/results/engine-mode-comparison.txt", report);
-        writeReport("../documentation/testing/results/engine-mode-comparison.txt", report);
+        // Write report to repo documentation/testing/results/engine-mode-comparison.txt without polluting smartmed-backend/
+        if (Files.isDirectory(Path.of("../documentation"))) {
+            writeReport("../documentation/testing/results/engine-mode-comparison.txt", report);
+        } else if (Files.isDirectory(Path.of("documentation"))) {
+            writeReport("documentation/testing/results/engine-mode-comparison.txt", report);
+        } else {
+            writeReport("target/reports/engine-mode-comparison.txt", report);
+        }
     }
 
     private BenchmarkResult runSingleBenchmark(String label, StockEngineConfig.Mode mode, int workers,

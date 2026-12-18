@@ -41,11 +41,15 @@ public final class ExcelSheetParser {
             return List.of();
         }
         List<List<String>> table;
-        if (isXlsx(bytes, filename)) {
+        boolean zipMagic = hasZipMagic(bytes);
+        if (zipMagic || (filename != null && filename.toLowerCase().endsWith(".xlsx"))) {
             try {
                 table = parseXlsx(bytes);
             } catch (Exception e) {
-                // fallback to CSV parsing
+                if (zipMagic) {
+                    throw new IllegalArgumentException("Invalid .xlsx spreadsheet: " + e.getMessage(), e);
+                }
+                // Non-ZIP file with .xlsx extension (e.g., plain CSV saved with .xlsx name): fallback to CSV
                 table = parseCsv(bytes);
             }
         } else {
@@ -54,10 +58,7 @@ public final class ExcelSheetParser {
         return convertToRawRows(table);
     }
 
-    private static boolean isXlsx(byte[] bytes, String filename) {
-        if (filename != null && filename.toLowerCase().endsWith(".xlsx")) {
-            return true;
-        }
+    private static boolean hasZipMagic(byte[] bytes) {
         // ZIP magic bytes: PK\u0003\u0004 (0x50, 0x4B, 0x03, 0x04)
         return bytes.length >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B && bytes[2] == 0x03 && bytes[3] == 0x04;
     }
@@ -73,15 +74,15 @@ public final class ExcelSheetParser {
                 zis.closeEntry();
             }
         }
+        if (zipFiles.isEmpty()) {
+            throw new IllegalArgumentException("Invalid or corrupted .xlsx archive");
+        }
 
         // 1. Parse sharedStrings.xml if present
         List<String> sharedStrings = new ArrayList<>();
         byte[] sstBytes = zipFiles.get("xl/sharedStrings.xml");
         if (sstBytes != null) {
-            DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-            dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            DocumentBuilder db = dbf.newDocumentBuilder();
-            Document doc = db.parse(new ByteArrayInputStream(sstBytes));
+            Document doc = newSecureXmlBuilder().parse(new ByteArrayInputStream(sstBytes));
             NodeList siList = doc.getElementsByTagName("si");
             for (int i = 0; i < siList.getLength(); i++) {
                 Element si = (Element) siList.item(i);
@@ -108,10 +109,7 @@ public final class ExcelSheetParser {
             return List.of();
         }
 
-        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-        dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        DocumentBuilder db = dbf.newDocumentBuilder();
-        Document doc = db.parse(new ByteArrayInputStream(sheetBytes));
+        Document doc = newSecureXmlBuilder().parse(new ByteArrayInputStream(sheetBytes));
 
         List<List<String>> table = new ArrayList<>();
         NodeList rowList = doc.getElementsByTagName("row");
@@ -123,9 +121,9 @@ public final class ExcelSheetParser {
                 Element c = (Element) cList.item(j);
                 String ref = c.getAttribute("r"); // e.g. A1, B1, C2
                 String t = c.getAttribute("t");   // s, inlineStr, str, n
-                int colIndex = getColumnIndex(ref);
+                int colIndex = (ref == null || ref.isEmpty()) ? row.size() : getColumnIndex(ref);
 
-                while (row.size() < colIndex) {
+                while (row.size() <= colIndex) {
                     row.add("");
                 }
 
@@ -143,16 +141,27 @@ public final class ExcelSheetParser {
                 if ("s".equals(t)) {
                     try {
                         int idx = Integer.parseInt(val);
-                        if (idx >= 0 && idx < sharedStrings.size()) {
-                            val = sharedStrings.get(idx);
-                        }
-                    } catch (NumberFormatException ignored) {}
+                        val = (idx >= 0 && idx < sharedStrings.size()) ? sharedStrings.get(idx) : "";
+                    } catch (NumberFormatException ignored) {
+                        val = "";
+                    }
                 }
-                row.add(val);
+                row.set(colIndex, val);
             }
             table.add(row);
         }
         return table;
+    }
+
+    private static DocumentBuilder newSecureXmlBuilder() throws Exception {
+        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
+        dbf.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
+        dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        dbf.setFeature("http://xml.org/sax/features/external-general-entities", false);
+        dbf.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+        dbf.setXIncludeAware(false);
+        dbf.setExpandEntityReferences(false);
+        return dbf.newDocumentBuilder();
     }
 
     private static int getColumnIndex(String cellRef) {
@@ -248,15 +257,19 @@ public final class ExcelSheetParser {
 
         if (hasHeader) {
             startIndex = 1;
+            medCol = -1;
+            qtyCol = -1;
+            deptCol = -1;
+            dateCol = -1;
             for (int col = 0; col < firstRow.size(); col++) {
                 String h = firstRow.get(col).toLowerCase().replaceAll("[^a-z]", "");
-                if (h.contains("medicin") || h.contains("item") || h.contains("drug") || h.contains("name") || h.equals("code")) {
+                if (medCol < 0 && (h.contains("medicin") || h.contains("item") || h.contains("drug") || h.contains("name") || h.equals("code"))) {
                     medCol = col;
-                } else if (h.contains("quant") || h.contains("qty") || h.contains("count") || h.contains("unit") || h.contains("amount")) {
+                } else if (qtyCol < 0 && (h.contains("quant") || h.contains("qty") || h.contains("count") || h.contains("unit") || h.contains("amount"))) {
                     qtyCol = col;
-                } else if (h.contains("dep") || h.contains("ward") || h.contains("loc")) {
+                } else if (deptCol < 0 && (h.contains("dep") || h.contains("ward") || h.contains("loc"))) {
                     deptCol = col;
-                } else if (h.contains("date") || h.contains("time") || h.contains("consumed")) {
+                } else if (dateCol < 0 && (h.contains("date") || h.contains("time") || h.contains("consumed"))) {
                     dateCol = col;
                 }
             }
@@ -270,29 +283,39 @@ public final class ExcelSheetParser {
             }
             int rowNumber = i + 1; // 1-based for human readability
 
-            String med = medCol < row.size() ? row.get(medCol).trim() : "";
-            long qty = 1;
-            if (qtyCol < row.size()) {
-                String qtyStr = row.get(qtyCol).trim();
-                try {
-                    // Handle values like "10" or "10.0" from Excel numbers
-                    if (qtyStr.contains(".")) {
-                        qty = (long) Double.parseDouble(qtyStr);
-                    } else {
-                        qty = Long.parseLong(qtyStr);
-                    }
-                } catch (NumberFormatException ignored) {}
+            String med = (medCol >= 0 && medCol < row.size()) ? row.get(medCol).trim() : "";
+            long qty = 0;
+            if (qtyCol >= 0 && qtyCol < row.size()) {
+                qty = parseQuantity(row.get(qtyCol).trim());
             }
 
-            String dept = deptCol < row.size() ? row.get(deptCol).trim() : "";
+            String dept = (deptCol >= 0 && deptCol < row.size()) ? row.get(deptCol).trim() : "";
             Instant date = null;
-            if (dateCol < row.size() && !row.get(dateCol).isBlank()) {
+            if (dateCol >= 0 && dateCol < row.size() && !row.get(dateCol).isBlank()) {
                 date = parseDate(row.get(dateCol).trim());
             }
 
             result.add(new RawRow(rowNumber, med, qty, dept, date));
         }
         return result;
+    }
+
+    private static long parseQuantity(String qtyStr) {
+        if (qtyStr.isEmpty()) {
+            return 0;
+        }
+        try {
+            if (qtyStr.contains(".")) {
+                double d = Double.parseDouble(qtyStr);
+                if (!Double.isFinite(d) || d != Math.rint(d)) {
+                    return 0;
+                }
+                return (long) d;
+            }
+            return Long.parseLong(qtyStr);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
     }
 
     private static boolean isHeaderRow(List<String> row) {

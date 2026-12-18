@@ -1,4 +1,4 @@
-import { api } from './api'
+import { api, downloadFile } from './api'
 import type * as T from '../types'
 
 type Params = Record<string, string | number | boolean | undefined | null>
@@ -38,6 +38,12 @@ export const ConsumptionApi = {
   record: (b: { medicineId: string; quantity: number; department: string; consumedAt?: string }, idempotencyKey: string) =>
     post<T.ConsumptionResponse>('/consumption', b, { 'Idempotency-Key': idempotencyKey }),
   history: (p: Params) => get<T.PageResponse<T.ConsumptionLog>>('/consumption', p),
+  upload: (file: File) => {
+    const data = new FormData()
+    data.append('file', file)
+    return post<T.ConsumptionUploadResponse>('/consumption/upload', data)
+  },
+  downloadTemplate: () => downloadFile('/consumption/template', {}, 'consumption_template.csv'),
 }
 export const DashboardApi = {
   summary: () => get<T.DashboardSummary>('/dashboard/summary'),

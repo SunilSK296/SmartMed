@@ -11,5 +11,5 @@ WORKDIR /app
 RUN useradd --system --uid 1001 smartmed
 COPY --from=build /build/target/smartmed-backend-1.0.0.jar app.jar
 USER smartmed
-EXPOSE 8080
+EXPOSE 8081
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]

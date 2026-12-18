@@ -12,12 +12,13 @@
 
 ## 2. Executed and passing
 
-### Backend - 92 JUnit 5 tests, 0 failed, 0 skipped
+### Backend - 138 JUnit 5 tests, 0 failed, 0 skipped
 | Test class | Passed | Failed | Skipped | Seconds |
 |---|---|---|---|---|
 | `AuthServiceTest` | 6 | 0 | 0 | 0.70 |
 | `ConsumptionServiceTest` | 4 | 0 | 0 | 0.11 |
 | `ControllerSecurityCoverageTest` | 1 | 0 | 0 | 0.02 |
+| `Indexed4AryMaxHeapTest` | 14 | 0 | 0 | 0.06 |
 | `IndexedMaxHeapTest` | 15 | 0 | 0 | 0.06 |
 | `JwtServiceTest` | 5 | 0 | 0 | 0.45 |
 | `LoginAttemptTrackerTest` | 1 | 0 | 0 | 0.01 |
@@ -28,8 +29,11 @@
 | `ReportWritersTest` | 4 | 0 | 0 | 0.05 |
 | `RestockPrioritySchedulerTest` | 7 | 0 | 0 | 0.03 |
 | `RestockServiceTest` | 10 | 0 | 0 | 0.20 |
-| `StockEngineLoadTest` | 1 | 0 | 0 | 0.75 |
-| `StockEngineTest` | 17 | 0 | 0 | 3.97 |
+| `StockEngineBaselineTest` | 17 | 0 | 0 | 3.98 |
+| `StockEngineConcurrencyTest` | 10 | 0 | 0 | 2.54 |
+| `StockEngineLoadTest` | 2 | 0 | 0 | 13.67 |
+| `StockEngineTest` | 17 | 0 | 0 | 3.94 |
+| `StockEventQueueTest` | 4 | 0 | 0 | 0.03 |
 | `StockEventServiceTest` | 2 | 0 | 0 | 0.00 |
 
 What these cover:
@@ -73,7 +77,7 @@ overlap two threads) was found and fixed by moving the contention check into a d
 | Area | Line coverage |
 |---|---|
 | E1 OS - events / queue / synchronization / worker | 90.9 % / 84.6 % / 92.5 % / 89.1 % |
-| E2 DAA - heap / priority / scheduler | 94.7 % / 96.7 % / 95.6 % |
+| E2 DAA - heap / priority / scheduler | 98.0 % / 97.0 % / 93.0 % |
 | auth, restock, consumption (service logic) | 97.9 %, 75.1 %, 73.2 % |
 | reports (CSV/PDF writers + service) | 52.2 % (writers fully covered; report queries need MongoDB) |
 | **E3 database services (Mongo ledger, event store)** | **0 % - needs the integration tests, not run here** |

@@ -4,7 +4,7 @@
 //   node load-tests/api-latency.mjs --rounds 20
 import { args, call, fmt, login, saveReport, stats } from './lib.mjs'
 
-const o = args({ base: 'http://localhost:8080/api/v1', rounds: 20, limitMs: 2000 })
+const o = args({ base: 'http://localhost:8081/api/v1', rounds: 20, limitMs: 2000 })
 const manager = await login(o.base, 'manager', 'Manager@12345')
 const staff = await login(o.base, 'staff', 'Staff@12345')
 

@@ -5,9 +5,11 @@ import com.smartmed.engine.daa.priority.PriorityWeights;
 import com.smartmed.engine.daa.scheduler.RestockPriorityScheduler;
 import com.smartmed.engine.database.service.MongoEventStore;
 import com.smartmed.engine.database.service.MongoStockLedger;
+import com.smartmed.engine.os.events.UnitOfWork;
 import com.smartmed.engine.os.worker.StockEngine;
 import com.smartmed.engine.os.worker.StockEngineConfig;
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,10 +33,15 @@ public class EngineConfiguration {
     }
 
     @Bean
-    StockEngine stockEngine(MongoStockLedger ledger, MongoEventStore store, AppProperties p, Clock clock) {
+    StockEngine stockEngine(MongoStockLedger ledger, MongoEventStore store, AppProperties p, Clock clock,
+                            UnitOfWork uow,
+                            @Value("${smartmed.engine.mode:SINGLE_WRITER}") String modeStr,
+                            @Value("${smartmed.engine.batch-size:16}") int batchSize) {
         AppProperties.Engine e = p.engine();
-        return new StockEngine(ledger, store, new StockEngineConfig(e.workers(), e.queueCapacity(), e.maxAttempts(),
-                e.lockTimeoutMs(), e.retryBaseDelayMs()), clock);
+        StockEngineConfig.Mode mode = StockEngineConfig.Mode.valueOf(modeStr.toUpperCase().replace('-', '_'));
+        StockEngineConfig config = new StockEngineConfig(e.workers(), e.queueCapacity(), e.maxAttempts(),
+                e.lockTimeoutMs(), e.retryBaseDelayMs(), mode, batchSize);
+        return new StockEngine(ledger, store, config, clock, uow);
     }
 
     @Bean

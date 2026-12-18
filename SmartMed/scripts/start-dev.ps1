@@ -23,5 +23,5 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 $seed = if ($Reset) { '$env:SEED_RESET="true"; ' } else { '' }
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\smartmed-backend'; `$env:SEED_ENABLED='true'; $seed .\mvnw.cmd spring-boot:run"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\smartmed-frontend'; npm install; npm run dev"
-Write-Host "Backend  : http://localhost:8080  (Swagger: /swagger-ui.html)"
+Write-Host "Backend  : http://localhost:8081  (Swagger: /swagger-ui.html)"
 Write-Host "Frontend : http://localhost:5173"

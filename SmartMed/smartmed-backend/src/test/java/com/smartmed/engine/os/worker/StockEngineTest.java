@@ -43,7 +43,7 @@ class StockEngineTest {
         engine.shutdown(2000);
     }
 
-    private StockEngine newEngine(StockEngineConfig cfg) {
+    protected StockEngine newEngine(StockEngineConfig cfg) {
         return new StockEngine(ledger, store, cfg);
     }
 
@@ -335,16 +335,26 @@ class StockEngineTest {
         small.start();
         engine = small;
         ledger.addBatch("q", "B1", 100000, TODAY.plusDays(60));
-        // block the single worker with a slow lock holder so the queue fills deterministically
+        // block the single worker so the queue fills deterministically
         CountDownLatch holding = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        Thread blocker = new Thread(() -> small.lockManager().withLock("q", 5000, () -> {
-            holding.countDown();
-            try { release.await(10, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
-            return null;
-        }));
-        blocker.start();
-        assertTrue(holding.await(5, TimeUnit.SECONDS));
+        Thread blocker = null;
+        if (small.config().mode() == StockEngineConfig.Mode.SINGLE_WRITER) {
+            ledger.setBeforeApplyHook("q", () -> {
+                holding.countDown();
+                try { release.await(10, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+            });
+            small.submit(consume("qf-blocker", "q", 1, "ER"));
+            assertTrue(holding.await(5, TimeUnit.SECONDS));
+        } else {
+            blocker = new Thread(() -> small.lockManager().withLock("q", 5000, () -> {
+                holding.countDown();
+                try { release.await(10, TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+                return null;
+            }));
+            blocker.start();
+            assertTrue(holding.await(5, TimeUnit.SECONDS));
+        }
         int rejected = 0;
         for (int i = 0; i < 10; i++) {
             SubmitResult s = small.submit(consume("qf-" + i, "q", 1, "ER"));
@@ -356,7 +366,10 @@ class StockEngineTest {
         assertTrue(rejected > 0);
         assertEquals(rejected, small.metrics().queueRejected());
         release.countDown();
-        blocker.join();
+        if (blocker != null) {
+            blocker.join();
+        }
+        ledger.setBeforeApplyHook("q", null);
         assertTrue(small.awaitIdle(10_000));
     }
 

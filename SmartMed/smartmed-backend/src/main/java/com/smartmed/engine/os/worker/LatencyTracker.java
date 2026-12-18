@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.LongAdder;
 
-/** Lock-free latency statistics: running average/max plus a ring buffer of the last samples for p95. */
+/** Lock-free latency statistics: running average/max plus a ring buffer of the last samples for p95/p99. */
 final class LatencyTracker {
 
     private static final int RING = 4096;
@@ -42,5 +42,18 @@ final class LatencyTracker {
         }
         Arrays.sort(copy);
         return copy[(int) Math.min(n - 1, Math.ceil(n * 0.95) - 1)];
+    }
+
+    double p99() {
+        long n = Math.min(cursor.get(), RING);
+        if (n == 0) {
+            return 0;
+        }
+        long[] copy = new long[(int) n];
+        for (int i = 0; i < n; i++) {
+            copy[i] = ring.get(i);
+        }
+        Arrays.sort(copy);
+        return copy[(int) Math.min(n - 1, Math.ceil(n * 0.99) - 1)];
     }
 }

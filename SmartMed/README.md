@@ -77,14 +77,17 @@ Defaults work for local development. See `.env.example` for the full list.
 | `SEED_ENABLED` / `SEED_RESET` | `false` / `false` | generate demo data on start / wipe and regenerate |
 | `ENGINE_WORKERS`, `ENGINE_QUEUE_CAPACITY` | `8`, `10000` | concurrency engine |
 | `PRIORITY_W_STOCK/CONSUMPTION/CRITICALITY/EXPIRY` | `0.40/0.25/0.20/0.15` | priority weights (normalised) |
-| `SERVER_PORT`, `CORS_ALLOWED_ORIGINS` | `8080`, `http://localhost:5173,…` | |
+| `SERVER_PORT`, `CORS_ALLOWED_ORIGINS` | `8081`, `http://localhost:5173,…` | |
 
 ## 4. Run the backend
 ```powershell
 cd smartmed-backend
 $env:SEED_ENABLED = "true"          # first start: creates demo users + data (skipped if data already exists)
-.\mvnw.cmd spring-boot:run          # http://localhost:8080   (Swagger UI: /swagger-ui.html, health: /actuator/health)
+.\mvnw.cmd spring-boot:run          # http://localhost:8081   (Swagger UI: /swagger-ui.html, health: /actuator/health)
 ```
+When exposing the backend directly through a tunnel, point the tunnel at local port `8081`. A request to `/` returns
+`401 Unauthorized` because the root route is not public; use `/actuator/health` to verify connectivity (`{"status":"UP"}`).
+API routes under `/api/v1` still require authentication except the login route.
 **Seed-data command** (regenerate everything from scratch, deterministic):
 ```powershell
 $env:SEED_ENABLED = "true"; $env:SEED_RESET = "true"; .\mvnw.cmd spring-boot:run
@@ -97,10 +100,13 @@ In VS Code you can use *Run and Debug → "SmartMed backend (demo data)"* (`.vsc
 ```powershell
 cd smartmed-frontend
 npm install
-npm run dev                         # http://localhost:5173  (proxies /api and /ws to localhost:8080)
+npm run dev                         # http://localhost:5173  (proxies /api and /ws to localhost:8081)
 ```
+To expose the Vite development frontend instead, point the tunnel at port `5173`; its `/api` and `/ws` requests are proxied
+to the backend on port `8081`. Set `VITE_BACKEND_URL` if the backend is listening elsewhere. The tunnel hostname must be in
+`allowedHosts` in `smartmed-frontend/vite.config.ts`.
 One-shot alternative: `.\scripts\start-dev.ps1` (MongoDB + backend + frontend; add `-Reset` to regenerate demo data).
-Everything in containers: `docker compose --profile app up -d --build` → UI on http://localhost:8081.
+Everything in containers: `docker compose --profile app up -d --build` → backend on http://localhost:8081, UI on http://localhost:8082.
 
 ## 6. Demo accounts (DEVELOPMENT ONLY - created by the seeder)
 | Role | Username | Password |

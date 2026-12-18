@@ -1,6 +1,6 @@
 package com.smartmed.engine.daa.scheduler;
 
-import com.smartmed.engine.daa.heap.IndexedMaxHeap;
+import com.smartmed.engine.daa.heap.FourAryMaxHeap;
 import com.smartmed.engine.daa.priority.PriorityBreakdown;
 import com.smartmed.engine.daa.scheduler.HeapSnapshot.Node;
 import com.smartmed.engine.daa.scheduler.HeapSnapshot.RestockTaskNodeView;
@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
- * Thread-safe facade over the {@link IndexedMaxHeap}. All mutations take the write lock; snapshots
+ * Thread-safe facade over the {@link FourAryMaxHeap}. All mutations take the write lock; snapshots
  * take the read lock, so the visualiser always sees a consistent heap. Every mutation is appended to
  * a bounded operation log which the frontend displays (real operations, not simulated).
  */
@@ -24,7 +24,7 @@ public class RestockPriorityScheduler {
 
     private static final int MAX_LOG = 200;
 
-    private final IndexedMaxHeap<RestockTaskNode> heap = new IndexedMaxHeap<>();
+    private final FourAryMaxHeap<RestockTaskNode> heap = new FourAryMaxHeap<>();
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
     private final Deque<HeapOperation> log = new ArrayDeque<>();
     private final AtomicLong seq = new AtomicLong();
@@ -190,10 +190,18 @@ public class RestockPriorityScheduler {
             int n = arr.size();
             List<Node> nodes = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {
-                int l = 2 * i + 1;
-                int r = 2 * i + 2;
-                nodes.add(new Node(i, i == 0 ? -1 : (i - 1) / 2, l < n ? l : -1, r < n ? r : -1,
-                        RestockTaskNodeView.of(arr.get(i))));
+                int p = i == 0 ? -1 : (i - 1) / 4;
+                int c1 = 4 * i + 1;
+                int c2 = 4 * i + 2;
+                int c3 = 4 * i + 3;
+                int c4 = 4 * i + 4;
+                List<Integer> children = new ArrayList<>(4);
+                if (c1 < n) children.add(c1);
+                if (c2 < n) children.add(c2);
+                if (c3 < n) children.add(c3);
+                if (c4 < n) children.add(c4);
+                nodes.add(new Node(i, p, c1 < n ? c1 : -1, c2 < n ? c2 : -1, c3 < n ? c3 : -1, c4 < n ? c4 : -1,
+                        children, c1 < n ? c1 : -1, c2 < n ? c2 : -1, RestockTaskNodeView.of(arr.get(i))));
             }
             synchronized (log) {
                 return new HeapSnapshot(n, nodes, n == 0 ? null : nodes.get(0).task(), heap.isValidHeap(),

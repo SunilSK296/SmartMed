@@ -34,7 +34,7 @@ export default function HeapVisualizerPage() {
   const h = heap.data
   return (
     <>
-      <PageHeader title="Indexed Max-Heap visualizer" subtitle="Live state of the restock scheduler: tree, backing array and the real operation log from the backend"
+      <PageHeader title="Indexed 4-ary Max-Heap visualizer" subtitle="Live state of the restock scheduler: 4-ary tree, backing array and the real operation log from the backend"
         actions={<>
           <label className="flex items-center gap-1.5 text-xs text-slate-500"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> auto-refresh (5 s)</label>
           <Button variant="secondary" onClick={heap.reload}>Refresh</Button>
@@ -73,7 +73,7 @@ export default function HeapVisualizerPage() {
                   <div className="text-[10px] font-semibold text-slate-400">[{n.index}]</div>
                   <div className="text-sm font-bold tabular-nums text-navy-900">{fmtNumber(n.task.priority, 1)}</div>
                   <div className="truncate text-[11px] text-slate-600" title={n.task.medicineName}>{n.task.medicineName}</div>
-                  <div className="text-[10px] text-slate-400">p:{n.parent} l:{n.left} r:{n.right}</div>
+                  <div className="text-[10px] text-slate-400">p:{n.parent} c:{[n.child1 ?? n.left, n.child2 ?? n.right, n.child3, n.child4].filter((c) => c !== undefined && c >= 0).join(',')}</div>
                 </div>
               ))}
             </div>

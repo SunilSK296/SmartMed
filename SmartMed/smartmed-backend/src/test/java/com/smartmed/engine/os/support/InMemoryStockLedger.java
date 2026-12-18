@@ -42,6 +42,7 @@ public class InMemoryStockLedger implements StockLedger {
     private final Map<String, List<Batch>> batches = new ConcurrentHashMap<>();
     private final Map<String, LedgerResult> applied = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> transientFailures = new ConcurrentHashMap<>();
+    private final Map<String, Runnable> beforeApplyHooks = new ConcurrentHashMap<>();
     private final Set<String> crashAfterApply = ConcurrentHashMap.newKeySet();
     private final AtomicInteger batchSeq = new AtomicInteger();
     private final AtomicInteger applyCalls = new AtomicInteger();
@@ -80,9 +81,21 @@ public class InMemoryStockLedger implements StockLedger {
         return applyCalls.get();
     }
 
+    public void setBeforeApplyHook(String medicineId, Runnable hook) {
+        if (hook == null) {
+            beforeApplyHooks.remove(medicineId);
+        } else {
+            beforeApplyHooks.put(medicineId, hook);
+        }
+    }
+
     @Override
     public LedgerResult apply(StockEvent e) {
         applyCalls.incrementAndGet();
+        Runnable hook = beforeApplyHooks.get(e.medicineId());
+        if (hook != null) {
+            hook.run();
+        }
         AtomicInteger left = transientFailures.get(e.eventId());
         if (left != null && left.getAndDecrement() > 0) {
             throw new TransientStockException("injected transient failure", null);

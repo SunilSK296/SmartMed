@@ -34,9 +34,15 @@ public class InMemoryEventStore implements EventStore {
     }
 
     private final Map<String, Rec> records = new ConcurrentHashMap<>();
+    private final AtomicInteger registerCalls = new AtomicInteger();
+
+    public int registerCalls() {
+        return registerCalls.get();
+    }
 
     @Override
     public RegisterResult register(StockEvent event) {
+        registerCalls.incrementAndGet();
         boolean[] created = {false};
         records.compute(event.eventId(), (id, existing) -> {
             if (existing == null) {

@@ -6,7 +6,7 @@
 // 50th request is sent twice to prove duplicate rejection under load.
 import { args, call, fmt, login, pool, saveReport, stats } from './lib.mjs'
 
-const o = args({ base: 'http://localhost:8080/api/v1', events: 10000, concurrency: 100, units: 1 })
+const o = args({ base: 'http://localhost:8081/api/v1', events: 10000, concurrency: 100, units: 1 })
 const t0 = Date.now()
 console.log(`SmartMed HTTP load test -> ${o.base}  events=${o.events} concurrency=${o.concurrency}`)
 

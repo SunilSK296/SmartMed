@@ -24,4 +24,4 @@ node load-tests/soak.mjs --hours 8 --interval 5               # or --hours 0.1 f
 ```
 
 Requires Node 18+ (built-in `fetch`). Reports are written to `load-tests/results/`.
-Options: `--base http://host:8080/api/v1`, `--events`, `--concurrency`, `--units`, `--rounds`, `--limitMs`.
+Options: `--base http://host:8081/api/v1`, `--events`, `--concurrency`, `--units`, `--rounds`, `--limitMs`.

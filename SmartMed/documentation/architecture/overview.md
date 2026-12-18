@@ -15,8 +15,8 @@ plus the REST/WebSocket layer, backed by one MongoDB database, and a React + Typ
            │ uses                      │ uses                      │ uses
    ┌───────v──────────┐      ┌─────────v──────────┐      ┌─────────v──────────────────────────┐
    │ E1  OS engine    │      │ E2  DAA engine     │      │ E3  Database engine                  │
-   │ queue · workers  │      │ indexed max-heap   │      │ Mongo ledger · event store ·         │
-   │ locks · retries  │      │ priority formula   │      │ transactions · repositories          │
+   │ partitions · SW  │      │ indexed max-heap   │      │ Mongo ledger · event store ·         │
+   │ supervisor · UoW │      │ priority formula   │      │ transactions · repositories          │
    │ (framework-free) │      │ (framework-free)   │      │                                      │
    └───────▲──────────┘      └────────────────────┘      └─────────▲────────────────────────────┘
            │  E1 defines ports  StockLedger / EventStore           │ E3 implements them
@@ -28,16 +28,17 @@ plus the REST/WebSocket layer, backed by one MongoDB database, and a React + Typ
 
 | Engine | Package | Subject | What it really does |
 |---|---|---|---|
-| **E1** Concurrency & Stock | `engine.os.*` | Operating Systems | Bounded producer/consumer queue, fixed worker thread pool, per-medicine fair `ReentrantLock`s with timeouts, ordered multi-lock (deadlock avoidance), bounded retry with exponential back-off, start-up recovery, durable idempotency, metrics |
-| **E2** Priority Scheduling | `engine.daa.*` | Design & Analysis of Algorithms | **Custom indexed binary max-heap** (array + `HashMap` id→index; no `java.util.PriorityQueue`), weighted priority formula, thread-safe scheduler with a real operation log |
+| **E1** Concurrency & Stock | `engine.os.*` | Operating Systems | Hash-partitioned single writer per medicine, bounded per-partition queues with backpressure, group commit via `UnitOfWork` port, partition supervisor with auto-restart and circuit-breaker halt, durable idempotency, retry head-requeue; fair `ReentrantLock` manager (`MedicineLockManager`) retained as a measured baseline (`LOCK_BASELINE` mode) |
+| **E2** Priority Scheduling | `engine.daa.*` | Design & Analysis of Algorithms | **Custom Indexed 4-ary Max Heap** (dynamic array + `HashMap` id→index; no `java.util.PriorityQueue`), 4-ary indexing (`parent = (i-1)/4`, `children = 4i+{1,2,3,4}`), weighted priority formula, thread-safe scheduler with a real operation log |
 | **E3** Database | `engine.database.*` | DBMS | MongoDB persistence, idempotent atomic ledger (FEFO), optional multi-document transactions, durable event store, write-ahead allocation journal, indexes, fault injection for the rollback demo |
 | **E4** Web | `engine.web.*`, `security`, `config` | Web Technologies | REST controllers, validation, error model, JWT/RBAC, WebSocket, notification outbox with retry, engine monitoring, live demo scenarios |
 
 ### Defined interfaces and dependency rules (NFR-07, NFR-08)
 
-* E1 defines two **ports** - `StockLedger` (apply an event idempotently) and `EventStore` (durable status + idempotency) -
-  and never touches MongoDB or Spring. E3 provides the adapters `MongoStockLedger` and `MongoEventStore`. Unit tests plug in
-  in-memory implementations, so E1 is tested with genuine multi-threading without a database.
+* E1 defines three **ports** - `StockLedger` (apply an event idempotently), `EventStore` (durable status + idempotency),
+  and `UnitOfWork` (optional transactional boundary for group commits) - and never touches MongoDB or Spring. E3 provides
+  the adapters `MongoStockLedger`, `MongoEventStore`, and `MongoUnitOfWork`. Unit tests plug in in-memory implementations,
+  so E1 is tested with genuine multi-threading without a database.
 * E2 is a leaf module as well: `IndexedMaxHeap` → `RestockPriorityScheduler` → used by `RestockService`.
 * `ModuleDependencyTest` scans the source tree on every build and fails if E1/E2 import Spring, MongoDB, each other or any
   other SmartMed package, if the heap uses `PriorityQueue`, or if code outside the web layer imports controllers/DTOs.
@@ -55,14 +56,18 @@ POST /api/v1/consumption  (Pharmacy Staff, Idempotency-Key)
  ▼
 E1 StockEngine.submit
  ├─ event.validate()                          malformed events are rejected synchronously (400)
- ├─ EventStore.register(event)                atomic insert, _id = eventId → duplicate? answer with the stored result (200)
- ├─ queue.offer(event)                        bounded queue; full → 503 QUEUE_FULL (back-pressure)
+ ├─ supervisor / halt check                   halted partition? reject immediately (503 PARTITION_HALTED)
+ ├─ in-flight deduplication                   concurrent duplicate attaches to in-flight future
+ ├─ cheap partition capacity check            full? reject with 503 QUEUE_FULL (0 EventStore writes)
+ ├─ EventStore.register(event)                atomic insert, _id = eventId → duplicate? answer with stored result
+ └─ partitionQueues[p].offer(event)           hash partition p = floorMod(hashCode(medicineId), N)
  ▼
-worker thread (smartmed-stock-worker-N)
- ├─ EventStore.markProcessing
- ├─ MedicineLockManager.withLock(medicineId)  one event per medicine at a time; other medicines run in parallel
- │    └─ StockLedger.apply(event)             E3: FEFO plan → journal → atomic conditional decrements → totals → log
- ├─ EventStore.markCompleted / markFailed     retryable failures are re-queued with back-off (max 4 attempts)
+partition worker thread (smartmed-stock-worker-P)  [Single Writer: 1 thread per partition]
+ ├─ take 1 event, drain up to K-1 more        group commit batch (default K=16)
+ ├─ EventStore.markProcessing                 outside transaction for each event
+ ├─ UnitOfWork.inTransaction(...)             one atomic transaction for the whole batch
+ │    └─ StockLedger.apply(event)...          (if rollback occurs, replays 1-by-1 in individual transactions)
+ ├─ EventStore.markCompleted / finish         terminal status & latency recording outside transaction
  └─ listeners: audit record, inventory evaluation (alerts, restock heap), WebSocket push
 ```
 
@@ -70,8 +75,10 @@ worker thread (smartmed-stock-worker-N)
 
 1. **No negative stock** - every batch decrement is one atomic MongoDB update whose filter contains `quantity >= take`.
    If another writer (e.g. a manual batch edit) got there first the update matches nothing and the event fails cleanly.
-2. **Mutual exclusion per medicine** - the engine's lock serialises planning + applying for one medicine; different medicines
-   never block each other (`MedicineLockManagerTest`, `StockEngineTest`).
+2. **Mutual exclusion per medicine (Single Writer)** - each medicine maps to partition `p = Math.floorMod(medicineId.hashCode(), N)`.
+   In `SINGLE_WRITER` mode, exactly ONE dedicated thread (`smartmed-stock-worker-P`) ever processes events for that partition.
+   This guarantees lock-free serialisation and strictly preserves FIFO submission order per medicine without taking any lock.
+   `LOCK_BASELINE` mode keeps the previous per-medicine fair `ReentrantLock` mechanism (`MedicineLockManager`) as a measured comparison.
 3. **Idempotency, not "exactly-once queues"** - an in-memory queue cannot give exactly-once processing across restarts, and
    SmartMed does not claim it does. Instead: *at-least-once processing* (recovery re-queues unfinished events) combined with
    *idempotent application*:
@@ -81,16 +88,21 @@ worker thread (smartmed-stock-worker-N)
    * `consumption_log.eventId` is unique.
    A crash between "stock updated" and "event marked completed" therefore re-runs the event and changes nothing the second
    time (`StockEngineTest.crashBetweenApplyAndStatus`; Mongo-level `EngineAndDatabaseIT`).
-4. **All-or-nothing** - with a replica set the whole event runs in one multi-document transaction (rollback on any failure).
-   Without transactions (`MONGODB_TRANSACTIONS=false`) the FEFO plan is first written to `consumption_allocations`
-   (write-ahead journal); a failed attempt compensates the lines it applied, and a crashed attempt is resumed from the journal.
-   The *transaction rollback* demo injects a failure after the first of two batches was decremented and verifies that stock,
-   batches and the journal are unchanged.
+4. **All-or-nothing** - with a replica set the whole batch runs in one multi-document transaction via `UnitOfWork.inTransaction`
+   (group commit). If one event fails in a batch, the batch transaction rolls back cleanly, and events replay one-by-one in their
+   own individual transactions (batch isolation: one bad event never fails the others). Without transactions (`MONGODB_TRANSACTIONS=false`)
+   events execute with per-event isolation and write-ahead allocation journaling (`consumption_allocations`).
 
-### Deadlock avoidance
-A normal event holds **one** lock. If several medicines ever need to be locked together (`withLocks`), keys are acquired in
-sorted order (global lock ordering) - circular wait is impossible (`MedicineLockManagerTest.orderedMultiLockAvoidsDeadlock`
-uses two threads requesting `A,B` and `B,A` 4,000 times each). All acquisitions use `tryLock(timeout)` and release in `finally`.
+### Deadlock avoidance and Supervisor
+
+* **Single Writer (no locks):** In `SINGLE_WRITER` mode, worker threads do not take medicine locks on the hot path. Deadlock
+  is impossible by design because there are no locks to form a circular wait.
+* **Lock Baseline:** In `LOCK_BASELINE` mode, if several medicines ever need to be locked together (`withLocks`), keys are
+  acquired in sorted order (global lock ordering) - circular wait is impossible (`MedicineLockManagerTest.orderedMultiLockAvoidsDeadlock`).
+* **Supervisor:** Each partition is managed by a supervisor loop that catches `Throwable` (including `Error`), logs it,
+  restarts the thread loop if killed, and isolates failures. If a partition fails more than 5 times within 10 seconds, it is marked
+  `HALTED`: its remaining queued events fail with `PARTITION_HALTED`, new submits return `QUEUE_FULL` with `PARTITION_HALTED`,
+  and other partitions continue serving without interruption.
 
 ### Failure recovery (NFR-12)
 * Processing failures: transient errors / lock timeouts are retried with exponential back-off; business errors (insufficient
@@ -104,7 +116,7 @@ uses two threads requesting `A,B` and `B,A` 4,000 times each). All acquisitions 
 ## E2 - restock priority (formulas: `priority-scoring.md`)
 `InventoryMonitorService` evaluates a medicine after every stock event (coalesced, single background thread): it maintains the
 alerts and, when the *effective* stock (usable minus stock expiring within 30 days) is at or below the reorder level, asks
-`RestockService.openOrUpdate`, which computes the score and inserts/updates the task in the **indexed max-heap**. Approving the
+`RestockService.openOrUpdate`, which computes the score and inserts/updates the task in the **indexed 4-ary max-heap**. Approving the
 task at the top of the heap is a genuine `extractMax`; other decisions are `delete(id)`. The visualiser page renders the
 backend's actual array / tree / operation log.
 

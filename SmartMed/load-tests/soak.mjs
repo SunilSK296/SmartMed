@@ -5,7 +5,7 @@
 // Availability = successful probes / all probes. Target >= 99 %. Run it while the stack is up (docker compose / VS Code).
 import { args, call, fmt, login, saveReport, stats } from './lib.mjs'
 
-const o = args({ base: 'http://localhost:8080/api/v1', hours: 8, interval: 5 })
+const o = args({ base: 'http://localhost:8081/api/v1', hours: 8, interval: 5 })
 const root = o.base.replace(/\/api\/v\d+.*$/, '')               // http://host:port
 const end = Date.now() + o.hours * 3600 * 1000
 let token = await login(o.base, 'staff', 'Staff@12345')

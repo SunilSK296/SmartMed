@@ -1,6 +1,6 @@
 # REST API reference (`/api/v1`)
 
-Interactive OpenAPI documentation is served by the running backend: **http://localhost:8080/swagger-ui.html**
+Interactive OpenAPI documentation is served by the running backend: **http://localhost:8081/swagger-ui.html**
 (raw spec: `/v3/api-docs`). A ready-to-run Postman collection is in `postman/`.
 
 * JSON in / out, versioned prefix `/api/v1`, `Authorization: Bearer <jwt>` (except login).
@@ -83,7 +83,7 @@ Roles: **S** = Pharmacy Staff, **I** = Inventory Manager, **P** = Pharmacy Manag
 | `POST /engines/daa/recalculate` · `POST /engines/daa/rebuild` | recalculate all priorities · rebuild heap from the database |
 | `POST /engines/os/demo/{concurrent\|duplicate\|insufficient\|fefo\|rollback\|notification-retry}` | live scenarios on the DEMO medicine |
 
-## WebSocket - `ws://localhost:8080/ws?token=<jwt>`
+## WebSocket - `ws://localhost:8081/ws?token=<jwt>`
 Handshake is authenticated with the JWT. Messages are `{"type": "...", "payload": {...}}`, delivered only to the roles concerned:
 
 | type | audience | payload |

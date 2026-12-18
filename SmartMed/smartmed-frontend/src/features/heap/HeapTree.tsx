@@ -1,17 +1,17 @@
 import { heapHeight, layoutHeap } from '../../utils/heapLayout'
 import type { HeapNode } from '../../types'
 
-/** SVG rendering of the heap exactly as held by the backend (array index -> position). Nothing here is simulated. */
+/** SVG rendering of the 4-ary heap exactly as held by the backend (array index -> position). Nothing here is simulated. */
 export function HeapTree({ nodes, highlightId }: { nodes: HeapNode[]; highlightId?: string }) {
   if (nodes.length === 0) return null
-  const levels = Math.floor(Math.log2(nodes.length)) + 1
-  const width = Math.max(720, 2 ** (levels - 1) * 78)
+  const levels = Math.floor(Math.log(3 * (nodes.length - 1) + 1) / Math.log(4)) + 1
+  const width = Math.max(720, Math.min(3840, (4 ** Math.min(levels - 1, 3)) * 88))
   const pos = layoutHeap(nodes.length, width)
   const height = heapHeight(nodes.length) + 46
 
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label="Indexed max-heap tree">
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label="Indexed 4-ary max-heap tree">
         {pos.map((p) => p.parent >= 0 && (
           <line key={`e${p.index}`} x1={pos[p.parent].x} y1={pos[p.parent].y} x2={p.x} y2={p.y} stroke="#cbd5e1" strokeWidth={2} />
         ))}

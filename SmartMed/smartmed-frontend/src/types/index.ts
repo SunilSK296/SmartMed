@@ -67,7 +67,7 @@ export interface Analytics {
 
 export interface Breakdown { stockUrgency: number; consumptionUrgency: number; criticality: number; expiryRisk: number; score: number; weights: { stock: number; consumption: number; criticality: number; expiry: number } }
 export interface HeapTaskView { taskId: string; medicineId: string; medicineName: string; priority: number; computedScore: number; emergency: boolean; manualOverride?: number; emergencyReason?: string; emergencyBy?: string; createdAtMillis: number; breakdown?: Breakdown }
-export interface HeapNode { index: number; parent: number; left: number; right: number; task: HeapTaskView }
+export interface HeapNode { index: number; parent: number; left: number; right: number; child1?: number; child2?: number; child3?: number; child4?: number; children?: number[]; task: HeapTaskView }
 export interface HeapOperation { seq: number; at: string; type: string; taskId?: string; medicineName?: string; priorityBefore?: number; priorityAfter?: number; heapSizeAfter: number; detail?: string }
 export interface HeapSnapshot { size: number; array: HeapNode[]; highest?: HeapTaskView; validHeap: boolean; indexConsistent: boolean; stats: { comparisons: number; swaps: number; inserts: number; extracts: number; updates: number; deletes: number }; operations: HeapOperation[] }
 
@@ -86,6 +86,29 @@ export interface DemoEventLine { label: string; quantity: number; submit: string
 export interface DemoReport { scenario: string; description: string; ranAt: string; initialStock: number; finalStock: number; events: DemoEventLine[]; observations: Record<string, unknown>; passed: boolean }
 
 export interface ConsumptionReport { from: string; to: string; totalQuantity: number; totalEvents: number; byMedicine: { key: string; label: string; quantity: number; events: number }[]; byDepartment: { key: string; label: string; quantity: number; events: number }[] }
+export interface ConsumptionUploadRowResult {
+  rowNumber: number
+  medicineInput: string
+  medicineId?: string
+  medicineName?: string
+  quantity: number
+  department: string
+  status: 'COMPLETED' | 'FAILED'
+  duplicate: boolean
+  resultingTotal?: number
+  worker?: string
+  allocations: string[]
+  errorCode?: string
+  errorMessage?: string
+}
+export interface ConsumptionUploadResponse {
+  filename: string
+  totalRows: number
+  successfulRows: number
+  failedRows: number
+  totalQuantityRecorded: number
+  rows: ConsumptionUploadRowResult[]
+}
 export interface StockReportRow { code: string; name: string; total: number; usable: number; expired: number; reorderLevel: number; criticalLevel: number; status: StockStatus; nextExpiry?: string }
 export interface StockReport { generatedAt: string; rows: StockReportRow[] }
 

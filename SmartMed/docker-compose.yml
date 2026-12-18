@@ -1,6 +1,6 @@
 # SmartMed - local stack
 #   docker compose up -d mongo              -> only MongoDB (single-node replica set, transactions enabled); run backend/frontend from VS Code
-#   docker compose --profile app up -d --build -> MongoDB + backend + frontend (http://localhost:8081)
+#   docker compose --profile app up -d --build -> MongoDB + backend + frontend (http://localhost:8082)
 # Demo data is generated on first start of the backend when SEED_ENABLED=true (default below for the app profile).
 services:
   mongo:
@@ -29,14 +29,15 @@ services:
       mongo:
         condition: service_healthy
     environment:
+      SERVER_PORT: "8081"
       MONGODB_URI: mongodb://mongo:27017/smartmed?directConnection=true
       MONGODB_TRANSACTIONS: "true"
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-smartmed-jwt-secret-key-0123456789}
       SEED_ENABLED: ${SEED_ENABLED:-true}
       SEED_RESET: ${SEED_RESET:-false}
-      CORS_ALLOWED_ORIGINS: http://localhost:8081,http://localhost:5173
+      CORS_ALLOWED_ORIGINS: http://localhost:8082,http://localhost:5173
     ports:
-      - "8080:8080"
+      - "8081:8081"
 
   frontend:
     profiles: ["app"]
@@ -45,7 +46,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "8081:80"
+      - "8082:80"
 
 volumes:
   smartmed-mongo-data:

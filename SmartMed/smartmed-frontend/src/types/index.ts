@@ -73,11 +73,13 @@ export interface HeapSnapshot { size: number; array: HeapNode[]; highest?: HeapT
 
 export interface WorkerInfo { name: string; state: string; currentEventId?: string; currentMedicineId?: string; processed: number; failed: number }
 export interface EventResult { eventId: string; type: string; medicineId: string; status: string; quantityRequested: number; quantityApplied: number; resultingTotal: number; errorCode?: string; errorMessage?: string; workerName: string; attempts: number; latencyMs: number; completedAt: string }
+export interface PartitionMetrics { partition: number; queueLength: number; processed: number; failed: number; batches: number; restarts: number; halted: boolean }
 export interface OsMetrics {
   at: string; running: boolean; workerCount: number; activeWorkers: number; queueLength: number; queueCapacity: number; submitted: number
   processing: number; completed: number; failed: number; duplicatesRejected: number; retried: number; recovered: number; queueRejected: number
   avgLatencyMs: number; p95LatencyMs: number; maxLatencyMs: number; throughputPerSec: number; lockAcquisitions: number; lockContentions: number
   lockTimeouts: number; activeLocks: number; workers: WorkerInfo[]; recent: EventResult[]
+  mode?: 'SINGLE_WRITER' | 'LOCK_BASELINE'; batchSize?: number; partitions?: PartitionMetrics[]; groupCommits?: number; avgBatchSize?: number
 }
 export interface EngineInfo { id: string; name: string; subject: string; status: 'UP' | 'DEGRADED'; details: Record<string, unknown> }
 export interface EngineStatus { generatedAt: string; engines: EngineInfo[] }

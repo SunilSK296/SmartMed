@@ -6,6 +6,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const backend = env.VITE_BACKEND_URL || 'http://localhost:8081'
 
+  const extraHosts = (env.VITE_ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean)
+
   return {
     plugins: [react()],
 
@@ -14,10 +16,7 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       strictPort: true,
 
-      allowedHosts: [
-        'sharp-modem-deals-len.trycloudflare.com',
-        'virtue-contributors-stocks-cassette.trycloudflare.com',
-      ],
+      allowedHosts: ['localhost', '127.0.0.1', ...extraHosts],
 
       proxy: {
         '/api': {

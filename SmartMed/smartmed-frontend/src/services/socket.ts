@@ -41,6 +41,7 @@ class SocketManager {
 
   disconnect() {
     this.wanted = false
+    this.retry = 0
     window.clearTimeout(this.timer)
     this.ws?.close()
     this.ws = null

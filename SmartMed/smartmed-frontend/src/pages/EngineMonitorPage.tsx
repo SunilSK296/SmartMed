@@ -75,7 +75,22 @@ export default function EngineMonitorPage() {
             <StatCard label="Lock contention" value={`${fmtNumber(m.lockContentions)}`} hint={`of ${fmtNumber(m.lockAcquisitions)} acquisitions`} />
             <StatCard label="Active locks" value={m.activeLocks} hint={`${m.lockTimeouts} timeouts`} />
             <StatCard label="Recovered / rejected" value={`${m.recovered} / ${m.queueRejected}`} hint="restart recovery / queue full" />
+            {m.mode && <StatCard label="Mode & batch" value={m.mode === 'SINGLE_WRITER' ? `SW (K=${m.batchSize ?? 16})` : 'Lock baseline'} hint={m.groupCommits !== undefined ? `${fmtNumber(m.groupCommits)} group commits · avg ${(m.avgBatchSize ?? 0).toFixed(1)}` : undefined} />}
           </div>
+          {m.partitions && m.partitions.length > 0 && (
+            <Card className="mt-4" title="Partition status (hash-sharded single writers)" pad={false}>
+              <DataTable rows={m.partitions} rowKey={(p) => String(p.partition)} empty={<EmptyState title="No partitions" />}
+                columns={[
+                  { header: 'Partition', cell: (p) => `P${p.partition}` },
+                  { header: 'State', cell: (p) => <Badge tone={p.halted ? 'red' : 'green'}>{p.halted ? 'HALTED' : 'HEALTHY'}</Badge> },
+                  { header: 'Queue', cell: (p) => fmtNumber(p.queueLength) },
+                  { header: 'Processed', cell: (p) => fmtNumber(p.processed) },
+                  { header: 'Failed', cell: (p) => fmtNumber(p.failed) },
+                  { header: 'Batches', hideBelow: 'md', cell: (p) => fmtNumber(p.batches) },
+                  { header: 'Restarts', hideBelow: 'md', cell: (p) => p.restarts },
+                ]} />
+            </Card>
+          )}
           <div className="mt-4 grid gap-5 lg:grid-cols-2">
             <Card title="Worker threads" pad={false}>
               <DataTable rows={m.workers} rowKey={(w) => w.name} empty={<EmptyState title="No workers" />}

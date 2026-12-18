@@ -59,7 +59,7 @@ export default function ConsumptionEntryPage() {
     } catch (err) {
       setError(errorMessage(err))
       if (errorCode(err) === 'INSUFFICIENT_STOCK') {
-        setMedicine(await MedicineApi.get(medicine.id))
+        MedicineApi.get(medicine.id).then(setMedicine).catch(() => {})
       }
     } finally {
       setBusy(false)
@@ -167,7 +167,7 @@ export default function ConsumptionEntryPage() {
                 <Field label="Date & time" hint="Leave empty for the current time">
                   <Input
                     type="datetime-local"
-                    max={new Date().toISOString().slice(0, 16)}
+                    max={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
                     value={when}
                     onChange={(e) => setWhen(e.target.value)}
                   />
@@ -192,7 +192,7 @@ export default function ConsumptionEntryPage() {
                     type="button"
                     variant="secondary"
                     small
-                    onClick={() => ConsumptionApi.downloadTemplate()}
+                    onClick={() => void ConsumptionApi.downloadTemplate().catch((e) => toast.error(errorMessage(e)))}
                   >
                     Download Excel/CSV Template
                   </Button>

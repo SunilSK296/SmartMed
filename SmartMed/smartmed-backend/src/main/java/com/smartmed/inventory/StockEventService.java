@@ -85,7 +85,8 @@ public class StockEventService {
         switch (code) {
             case "INSUFFICIENT_STOCK" -> throw ApiException.unprocessable(code, r.errorMessage());
             case "INVALID_EVENT" -> throw ApiException.badRequest(r.errorMessage());
-            case "QUEUE_FULL", "LOCK_TIMEOUT", "TRANSIENT_FAILURE" -> throw ApiException.unavailable(code, r.errorMessage());
+            case "QUEUE_FULL", "LOCK_TIMEOUT", "TRANSIENT_FAILURE", "PARTITION_HALTED", "ENGINE_STOPPED" ->
+                    throw ApiException.unavailable(code, r.errorMessage());
             default -> throw ApiException.unprocessable(code, r.errorMessage());
         }
     }

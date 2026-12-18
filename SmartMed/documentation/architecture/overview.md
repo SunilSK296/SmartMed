@@ -29,7 +29,7 @@ plus the REST/WebSocket layer, backed by one MongoDB database, and a React + Typ
 | Engine | Package | Subject | What it really does |
 |---|---|---|---|
 | **E1** Concurrency & Stock | `engine.os.*` | Operating Systems | Hash-partitioned single writer per medicine, bounded per-partition queues with backpressure, group commit via `UnitOfWork` port, partition supervisor with auto-restart and circuit-breaker halt, durable idempotency, retry head-requeue; fair `ReentrantLock` manager (`MedicineLockManager`) retained as a measured baseline (`LOCK_BASELINE` mode) |
-| **E2** Priority Scheduling | `engine.daa.*` | Design & Analysis of Algorithms | **Custom Indexed 4-ary Max Heap** (dynamic array + `HashMap` id→index; no `java.util.PriorityQueue`), 4-ary indexing (`parent = (i-1)/4`, `children = 4i+{1,2,3,4}`), weighted priority formula, thread-safe scheduler with a real operation log |
+| **E2** Priority Scheduling | `engine.daa.*` | Design & Analysis of Algorithms | **Custom Indexed 4-ary Max Heap** (`FourAryMaxHeap`: dynamic array + direct addressing & flat open-addressing id→index; no `java.util.PriorityQueue` or `HashMap`), 4-ary indexing (`parent = (i-1)/4`, `children = 4i+{1,2,3,4}`), weighted priority formula, thread-safe scheduler with a real operation log |
 | **E3** Database | `engine.database.*` | DBMS | MongoDB persistence, idempotent atomic ledger (FEFO), optional multi-document transactions, durable event store, write-ahead allocation journal, indexes, fault injection for the rollback demo |
 | **E4** Web | `engine.web.*`, `security`, `config` | Web Technologies | REST controllers, validation, error model, JWT/RBAC, WebSocket, notification outbox with retry, engine monitoring, live demo scenarios |
 
@@ -39,7 +39,7 @@ plus the REST/WebSocket layer, backed by one MongoDB database, and a React + Typ
   and `UnitOfWork` (optional transactional boundary for group commits) - and never touches MongoDB or Spring. E3 provides
   the adapters `MongoStockLedger`, `MongoEventStore`, and `MongoUnitOfWork`. Unit tests plug in in-memory implementations,
   so E1 is tested with genuine multi-threading without a database.
-* E2 is a leaf module as well: `IndexedMaxHeap` → `RestockPriorityScheduler` → used by `RestockService`.
+* E2 is a leaf module as well: `FourAryMaxHeap` (`IndexedMaxHeap` adapter) → `RestockPriorityScheduler` → used by `RestockService`.
 * `ModuleDependencyTest` scans the source tree on every build and fails if E1/E2 import Spring, MongoDB, each other or any
   other SmartMed package, if the heap uses `PriorityQueue`, or if code outside the web layer imports controllers/DTOs.
   (It was mutation-checked: injecting a violation makes it fail.)

@@ -35,10 +35,10 @@ the reason and user are stored on the task and in the audit log, and the task go
 ### Heap complexity (verified by `IndexedMaxHeapTest`, incl. a 5,000-step randomised comparison with a sorted-list oracle)
 | Operation | Complexity | | Operation | Complexity |
 |---|---|---|---|---|
-| insert | O(log n) | | updatePriority / increaseKey | O(log n) |
-| extractMax | O(log n) | | delete(id) | O(log n) |
-| peekMax | O(1) | | getTask(id) | O(1) average (HashMap id → index) |
-| heapify(i) | O(log n) | | rebuildHeap() | O(n) (Floyd) |
+| insert | O(log4 n) | | updatePriority / increaseKey | O(log4 n) |
+| extractMax | O(4 log4 n) | | delete(id) | O(4 log4 n) |
+| peekMax | O(1) | | getTask(id) | O(1) average (direct addressing + flat open-addressing table) |
+| heapify(i) | O(4 log4 n) | | rebuildHeap() | O(n) (Floyd) |
 
 Ordering is total and deterministic: higher priority first, ties → older task first, then id.
 

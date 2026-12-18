@@ -12,11 +12,10 @@ A hospital-pharmacy platform built as a **modular monolith with four engines**:
 Stack: React 18 · TypeScript · Vite · Tailwind · React Router · Axios · Recharts │ Java 21 · Spring Boot 3.3 · Spring Security + JWT ·
 Spring Data MongoDB · WebSocket · Bean Validation · Maven · JUnit 5 · Mockito │ MongoDB 7 │ VS Code · Git · Postman.
 
-> **Read this first - verification status.** The project was built in an environment *without* Maven Central, Docker or MongoDB.
-> The pure-Java engines (E1, E2), the service logic and the frontend were compiled/tested/built there (**92 backend tests + 6
-> frontend tests pass**, see `documentation/testing/test-report.md`). The Spring/MongoDB layer was compile-checked against API
-> stubs only, and the Testcontainers integration tests, HTTP load tests and a browser run have **not been executed yet**.
-> Expect to run `mvn verify` once and possibly fix small library-version issues. Details and the exact list: *Verification status* below.
+> **Verification status.** All **151 backend unit/architecture/engine-load tests**, **19 MongoDB 7 replica-set Testcontainers
+> integration tests** (`EndToEndWorkflowIT`, `EngineAndDatabaseIT`, `SecurityAndValidationIT`), the JaCoCo ≥ 80% coverage gate
+> on `engine.os.*` and `engine.daa.*`, and **6 frontend Vitest tests** + strict TypeScript/Vite build pass (`mvn verify`,
+> `npm test`, `npm run build`). Details: `documentation/testing/test-report.md`.
 
 ---
 
@@ -158,15 +157,11 @@ SmartMed/
 ├── docker-compose.yml  .env.example  LICENSES.md  README.md
 ```
 
-## 10. Verification status & what remains
-**Completed and verified in the build environment:** E1 and E2 (real multi-threading, 10,000-event in-memory load: 100 % success, avg 227 ms),
-priority formulas, restock life-cycle logic against the real heap, JWT/auth logic, PDF/CSV writers, architecture and authorisation
-guards, frontend type-check/build/tests.
-
-**Implemented but not yet executed (needs your machine - Docker/Maven Central/browser):**
-the MongoDB ledger and transactions (E3) against a real database, the REST controllers / security chain / WebSocket under Spring,
-the three integration test classes, the HTTP load/latency/soak scripts, the UI in a browser, Windows-specific scripts.
-Known places where a first run may need a small fix are listed in `documentation/testing/test-report.md` §4.
+## 10. Verification status & limitations
+**Verified with real runtime dependencies:**
+- E1 and E2 unit, concurrency, and 10,000-event load/benchmark tests (`151` backend unit tests passing).
+- E3 MongoDB 7 replica-set integration tests (`EndToEndWorkflowIT`, `EngineAndDatabaseIT`, `SecurityAndValidationIT`: `19` ITs passing via `mvn verify`), plus JaCoCo ≥ 80% line coverage check on `com.smartmed.engine.os.*` and `com.smartmed.engine.daa.*`.
+- Frontend strict TypeScript check (`tsc -b`), `6` Vitest unit tests, and Vite production build (`npm run build`).
 
 **Known limitations:** notifications are delivered in-app / WebSocket only (no e-mail/SMS channel - the `NotificationChannel`
 interface is the extension point); the *supplier* has no login (external participant, as specified); PDF reports are plain

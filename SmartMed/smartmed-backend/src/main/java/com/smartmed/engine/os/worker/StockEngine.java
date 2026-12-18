@@ -68,7 +68,12 @@ public class StockEngine {
     private final StockEventQueue[] partitionQueues;
     private final PartitionState[] partitions;
 
-    private final Map<String, CompletableFuture<EventResult>> inFlight = new ConcurrentHashMap<>();
+    private final Map<String, InFlight> inFlight = new ConcurrentHashMap<>();
+
+    private static final class InFlight {
+        final CompletableFuture<EventResult> future = new CompletableFuture<>();
+        final java.util.concurrent.CountDownLatch registered = new java.util.concurrent.CountDownLatch(1);
+    }
     private final List<StockEventListener> listeners = new CopyOnWriteArrayList<>();
     private final Deque<EventResult> recent = new ConcurrentLinkedDeque<>();
     private final LatencyTracker latency = new LatencyTracker();
@@ -251,46 +256,50 @@ public class StockEngine {
                     CompletableFuture.completedFuture(r));
         }
 
-        CompletableFuture<EventResult> future = new CompletableFuture<>();
-        CompletableFuture<EventResult> existing = inFlight.putIfAbsent(event.eventId(), future);
+        InFlight entry = new InFlight();
+        InFlight existing = inFlight.putIfAbsent(event.eventId(), entry);
         if (existing != null) {
             duplicates.increment();
+            awaitRegistered(existing);
             safeStore(() -> store.recordDuplicate(event.eventId()));
-            return new SubmitResult(SubmitOutcome.DUPLICATE, event.eventId(), EventStatus.QUEUED, existing);
+            return new SubmitResult(SubmitOutcome.DUPLICATE, event.eventId(), EventStatus.QUEUED, existing.future);
         }
 
         boolean full = (config.mode() == StockEngineConfig.Mode.SINGLE_WRITER)
                 ? partitionQueues[p].size() >= partitionCapacity
                 : sharedQueue.size() >= sharedQueue.capacity();
         if (full) {
-            inFlight.remove(event.eventId(), future);
+            inFlight.remove(event.eventId(), entry);
+            entry.registered.countDown();
             queueRejected.increment();
             EventResult r = failure(event, "QUEUE_FULL", "Queue is full - try again shortly", "-", 0,
                     new QueuedEvent(event, 1, System.nanoTime()));
-            future.complete(r);
-            return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, future);
+            entry.future.complete(r);
+            return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, entry.future);
         }
 
         RegisterResult reg;
         try {
             reg = store.register(event);
         } catch (Throwable t) {
-            inFlight.remove(event.eventId(), future);
+            inFlight.remove(event.eventId(), entry);
             throw t;
+        } finally {
+            entry.registered.countDown();
         }
         if (!reg.created()) {
             duplicates.increment();
             safeStore(() -> store.recordDuplicate(event.eventId()));
             StoredEvent ex = reg.existing();
             if (ex != null && ex.status().isTerminal()) {
-                inFlight.remove(event.eventId(), future);
+                inFlight.remove(event.eventId(), entry);
                 EventResult res = ex.result();
                 if (res == null) {
                     res = failure(event, "DUPLICATE", "Duplicate event", "-", ex.attempts(),
                             new QueuedEvent(event, ex.attempts(), System.nanoTime()));
                 }
-                future.complete(res);
-                return new SubmitResult(SubmitOutcome.DUPLICATE, event.eventId(), ex.status(), future);
+                entry.future.complete(res);
+                return new SubmitResult(SubmitOutcome.DUPLICATE, event.eventId(), ex.status(), entry.future);
             } else {
                 QueuedEvent qe = new QueuedEvent(event, ex != null ? Math.max(1, ex.attempts()) : 1, System.nanoTime());
                 boolean queued = (config.mode() == StockEngineConfig.Mode.SINGLE_WRITER)
@@ -298,13 +307,13 @@ public class StockEngine {
                         : sharedQueue.offer(qe);
                 if (queued) {
                     return new SubmitResult(SubmitOutcome.DUPLICATE, event.eventId(),
-                            ex != null ? ex.status() : EventStatus.QUEUED, future);
+                            ex != null ? ex.status() : EventStatus.QUEUED, entry.future);
                 } else {
-                    inFlight.remove(event.eventId(), future);
+                    inFlight.remove(event.eventId(), entry);
                     queueRejected.increment();
                     EventResult r = failure(event, "QUEUE_FULL", "Queue is full - try again shortly", "-", 0, qe);
-                    future.complete(r);
-                    return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, future);
+                    entry.future.complete(r);
+                    return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, entry.future);
                 }
             }
         }
@@ -316,21 +325,37 @@ public class StockEngine {
                 : sharedQueue.offer(qe);
         if (!offered) {
             queueRejected.increment();
-            inFlight.remove(event.eventId(), future);
+            inFlight.remove(event.eventId(), entry);
             EventResult r = failure(event, "QUEUE_FULL", "Queue is full - try again shortly", "-", 0, qe);
             safeStore(() -> store.markFailed(r, true));
-            future.complete(r);
-            return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, future);
+            entry.future.complete(r);
+            return new SubmitResult(SubmitOutcome.QUEUE_FULL, event.eventId(), EventStatus.FAILED, entry.future);
         }
-        return new SubmitResult(SubmitOutcome.ACCEPTED, event.eventId(), EventStatus.QUEUED, future);
+        return new SubmitResult(SubmitOutcome.ACCEPTED, event.eventId(), EventStatus.QUEUED, entry.future);
+    }
+
+    private static void awaitRegistered(InFlight entry) {
+        boolean interrupted = false;
+        while (true) {
+            try {
+                entry.registered.await();
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** Re-queues events that were QUEUED/PROCESSING when the process stopped. Safe to call repeatedly. */
     public int recover() {
         int count = 0;
         for (StockEvent e : store.findRecoverable(config.queueCapacity())) {
-            CompletableFuture<EventResult> future = new CompletableFuture<>();
-            CompletableFuture<EventResult> existing = inFlight.putIfAbsent(e.eventId(), future);
+            InFlight entry = new InFlight();
+            entry.registered.countDown();
+            InFlight existing = inFlight.putIfAbsent(e.eventId(), entry);
             if (existing != null) {
                 continue;
             }
@@ -343,7 +368,7 @@ public class StockEngine {
                 recoveredCount.increment();
                 count++;
             } else {
-                inFlight.remove(e.eventId(), future);
+                inFlight.remove(e.eventId(), entry);
             }
         }
         if (count > 0) {
@@ -723,9 +748,9 @@ public class StockEngine {
                 LOG.log(System.Logger.Level.WARNING, "Event listener failed (isolated): " + e.getMessage(), e);
             }
         }
-        CompletableFuture<EventResult> f = inFlight.remove(ev.eventId());
+        InFlight f = inFlight.remove(ev.eventId());
         if (f != null) {
-            f.complete(r);
+            f.future.complete(r);
         }
     }
 

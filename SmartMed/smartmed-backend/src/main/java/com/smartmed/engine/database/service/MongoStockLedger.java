@@ -195,12 +195,23 @@ public class MongoStockLedger implements StockLedger {
     /** Reverts the lines of a failed attempt (idempotent) and deletes the journal. */
     private void compensate(List<ConsumptionAllocation> journal, String eventId) {
         try {
+            long revertedTotal = 0;
+            String medicineId = null;
             for (ConsumptionAllocation a : journal) {
+                medicineId = a.medicineId;
                 Query q = Query.query(Criteria.where("_id").is(a.batchId).and("appliedEventIds").is(eventId));
                 Document upd = new Document("$inc", new Document("quantity", a.quantity).append("version", 1L))
                         .append("$set", new Document("updatedAt", Date.from(Instant.now(clock))))
                         .append("$pull", new Document("appliedEventIds", eventId));
                 mongo.updateFirst(q, Update.fromDocument(upd), StockBatch.class);
+                revertedTotal += a.quantity;
+            }
+            if (medicineId != null && revertedTotal > 0) {
+                Query mq = Query.query(Criteria.where("_id").is(medicineId).and("appliedEventIds").is(eventId));
+                Document mUpd = new Document("$inc", new Document("totalQuantity", revertedTotal))
+                        .append("$set", new Document("updatedAt", Date.from(Instant.now(clock))))
+                        .append("$pull", new Document("appliedEventIds", eventId));
+                mongo.updateFirst(mq, Update.fromDocument(mUpd), Medicine.class);
             }
             mongo.remove(Query.query(Criteria.where("eventId").is(eventId)), ConsumptionAllocation.class);
         } catch (RuntimeException comp) {

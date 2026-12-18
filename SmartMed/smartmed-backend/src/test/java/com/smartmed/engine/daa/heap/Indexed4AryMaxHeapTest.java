@@ -497,5 +497,54 @@ class Indexed4AryMaxHeapTest {
         h.heapify(0);
         assertTrue(h.validate(), "Repaired heap must pass validate()");
     }
+
+    @Test
+    @DisplayName("14. Large numeric IDs, colliding suffixes, NaN priorities, and heavy delete churn preserve O(1) invariants")
+    void test14_boundaryIdsCollisionChurnAndNaN() {
+        FourAryMaxHeap<MedicineItem> h = new FourAryMaxHeap<>();
+
+        // Empty and single-element edge cases
+        assertTrue(h.isEmpty());
+        assertTrue(h.peekMax().isEmpty());
+        assertThrows(NoSuchElementException.class, h::extractMax);
+        h.insert(new MedicineItem("single", 10.0));
+        assertEquals("single", h.extractMax().getId());
+        assertTrue(h.isEmpty());
+
+        // Large integer suffix must NOT allocate a multi-GB direct array
+        h.insert(new MedicineItem("task-999999999", 80.0));
+        assertTrue(h.contains("task-999999999"));
+        h.updatePriority("task-999999999", 95.0);
+        assertEquals(95.0, h.getTask("task-999999999").orElseThrow().getPriority());
+        assertEquals("task-999999999", h.delete("task-999999999").getId());
+
+        // Colliding numeric suffixes ("A-1" and "B-1") must remain distinct via flat table fallback
+        h.insert(new MedicineItem("A-1", 30.0));
+        h.insert(new MedicineItem("X-0", 40.0));
+        h.insert(new MedicineItem("B-1", 50.0));
+        assertEquals("A-1", h.delete("A-1").getId());
+        assertTrue(h.contains("B-1"));
+        h.updatePriority("B-1", 90.0);
+        assertEquals("B-1", h.peekMax().orElseThrow().getId());
+        h.clear();
+
+        // NaN priorities must be rejected
+        assertThrows(IllegalArgumentException.class, () -> h.insert(new MedicineItem("nan", Double.NaN)));
+        h.insert(new MedicineItem("ok", 10.0));
+        assertThrows(IllegalArgumentException.class, () -> h.updatePriority("ok", Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> h.increaseKey("ok", Double.NaN));
+        h.clear();
+
+        // Heavy insert/extract churn (10,000 cycles) must rehash tombstones cleanly and stay fast
+        for (int i = 0; i < 50; i++) {
+            h.insert(new MedicineItem("churn-" + i, i));
+        }
+        for (int i = 50; i < 10_050; i++) {
+            h.extractMax();
+            h.insert(new MedicineItem("churn-" + i, i % 500));
+        }
+        assertEquals(50, h.size());
+        assertTrue(h.validate());
+    }
 }
 

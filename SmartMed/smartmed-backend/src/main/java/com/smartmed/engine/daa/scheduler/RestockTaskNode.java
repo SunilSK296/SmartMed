@@ -46,6 +46,7 @@ public class RestockTaskNode implements HeapItem {
     public void setComputed(double computedScore, PriorityBreakdown breakdown) {
         this.computedScore = computedScore;
         this.breakdown = breakdown;
+        this.priority = effective();
     }
 
     public void setEmergency(boolean emergency, Double override, String reason, String by) {
@@ -53,6 +54,7 @@ public class RestockTaskNode implements HeapItem {
         this.manualOverride = override;
         this.emergencyReason = reason;
         this.emergencyBy = by;
+        this.priority = effective();
     }
 
     /** Effective priority = manual override for emergencies (never below the computed score). */

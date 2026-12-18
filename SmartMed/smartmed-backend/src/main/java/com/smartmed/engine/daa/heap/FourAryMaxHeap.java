@@ -41,10 +41,12 @@ public class FourAryMaxHeap<T extends HeapItem> {
     private int flatCapacity;
     private int flatMask;
     private int flatSize = 0;
+    private int flatTombstones = 0;
 
     // ------------------------------------------------------------------ Direct Addressing Array
     private int[] directTable;
     private static final int INITIAL_DIRECT_CAPACITY = 4096;
+    private static final int MAX_DIRECT_CAPACITY = 65_536;
 
     // Performance & operational counters
     protected long comparisons;
@@ -73,6 +75,7 @@ public class FourAryMaxHeap<T extends HeapItem> {
         this.flatPositions = new int[flatCapacity];
         this.flatStates = new byte[flatCapacity];
         this.flatSize = 0;
+        this.flatTombstones = 0;
     }
 
     private static int nextPowerOfTwo(int val) {
@@ -89,8 +92,11 @@ public class FourAryMaxHeap<T extends HeapItem> {
     }
 
     private void flatPut(String key, int heapIndex) {
-        if ((double) (flatSize + 1) / flatCapacity >= MAX_LOAD_FACTOR) {
-            rehashFlatTable(flatCapacity * 2);
+        if ((double) (flatSize + flatTombstones + 1) / flatCapacity >= MAX_LOAD_FACTOR) {
+            int nextCap = ((double) (flatSize + 1) / flatCapacity >= MAX_LOAD_FACTOR * 0.75)
+                    ? flatCapacity * 2
+                    : flatCapacity;
+            rehashFlatTable(nextCap);
         }
 
         int h = hash(key);
@@ -111,6 +117,9 @@ public class FourAryMaxHeap<T extends HeapItem> {
                 }
             } else { // EMPTY
                 int target = (firstDeleted != -1) ? firstDeleted : slot;
+                if (flatStates[target] == DELETED) {
+                    flatTombstones--;
+                }
                 flatKeys[target] = key;
                 flatPositions[target] = heapIndex;
                 flatStates[target] = OCCUPIED;
@@ -120,6 +129,7 @@ public class FourAryMaxHeap<T extends HeapItem> {
         }
 
         if (firstDeleted != -1) {
+            flatTombstones--;
             flatKeys[firstDeleted] = key;
             flatPositions[firstDeleted] = heapIndex;
             flatStates[firstDeleted] = OCCUPIED;
@@ -162,6 +172,7 @@ public class FourAryMaxHeap<T extends HeapItem> {
                     flatStates[slot] = DELETED;
                     flatKeys[slot] = null;
                     flatSize--;
+                    flatTombstones++;
                     return true;
                 }
             } else if (st == EMPTY) {
@@ -223,8 +234,8 @@ public class FourAryMaxHeap<T extends HeapItem> {
     }
 
     private void ensureDirectCapacity(int intId) {
-        if (intId >= directTable.length) {
-            int newCap = Math.max(directTable.length * 2, intId + 1024);
+        if (intId >= directTable.length && intId < MAX_DIRECT_CAPACITY) {
+            int newCap = Math.min(MAX_DIRECT_CAPACITY, Math.max(directTable.length * 2, intId + 1024));
             int[] newArr = new int[newCap];
             Arrays.fill(newArr, -1);
             System.arraycopy(directTable, 0, newArr, 0, directTable.length);
@@ -233,14 +244,14 @@ public class FourAryMaxHeap<T extends HeapItem> {
     }
 
     private void directPut(int intId, int heapIndex) {
-        if (intId >= 0) {
+        if (intId >= 0 && intId < MAX_DIRECT_CAPACITY) {
             ensureDirectCapacity(intId);
             directTable[intId] = heapIndex;
         }
     }
 
-    private void directRemove(int intId) {
-        if (intId >= 0 && intId < directTable.length) {
+    private void directRemove(int intId, int removedIndex) {
+        if (intId >= 0 && intId < directTable.length && directTable[intId] == removedIndex) {
             directTable[intId] = -1;
         }
     }
@@ -286,6 +297,9 @@ public class FourAryMaxHeap<T extends HeapItem> {
         if (item == null) {
             throw new IllegalArgumentException("Item must not be null");
         }
+        if (Double.isNaN(item.getPriority())) {
+            throw new IllegalArgumentException("Item priority must not be NaN");
+        }
         if (contains(item.getId())) {
             throw new IllegalArgumentException("Duplicate heap ID: " + item.getId());
         }
@@ -327,6 +341,9 @@ public class FourAryMaxHeap<T extends HeapItem> {
      * Updates the priority score of an item by String ID and repositions it. O(log4 n).
      */
     public void updatePriority(String id, double newPriority) {
+        if (Double.isNaN(newPriority)) {
+            throw new IllegalArgumentException("Priority must not be NaN");
+        }
         int i = indexOf(id);
         T item = heap.get(i);
         item.setPriority(newPriority);
@@ -342,6 +359,9 @@ public class FourAryMaxHeap<T extends HeapItem> {
      * Direct integer ID priority update. Instant O(1) table lookup + O(log4 n) repositioning.
      */
     public void updatePriority(int intId, double newPriority) {
+        if (Double.isNaN(newPriority)) {
+            throw new IllegalArgumentException("Priority must not be NaN");
+        }
         int i = getByIntId(intId);
         if (i < 0) {
             throw new NoSuchElementException("Unknown integer ID: " + intId);
@@ -360,6 +380,9 @@ public class FourAryMaxHeap<T extends HeapItem> {
      * Increases key priority (siftUp only). O(log4 n).
      */
     public void increaseKey(String id, double newPriority) {
+        if (Double.isNaN(newPriority)) {
+            throw new IllegalArgumentException("Priority must not be NaN");
+        }
         int i = indexOf(id);
         T item = heap.get(i);
         if (newPriority < item.getPriority()) {
@@ -588,7 +611,7 @@ public class FourAryMaxHeap<T extends HeapItem> {
         flatRemove(removed.getId());
         int intId = extractIntId(removed.getId());
         if (intId >= 0) {
-            directRemove(intId);
+            directRemove(intId, last);
         }
 
         if (i < heap.size()) {

@@ -114,4 +114,15 @@ class RestockPrioritySchedulerTest {
         assertTrue(snap.indexConsistent());
         assertEquals(8 * (perThread - perThread / 5), snap.size());
     }
+
+    @Test void insertingPreMarkedEmergencyNodeUsesEffectivePriority() {
+        RestockPriorityScheduler s = new RestockPriorityScheduler();
+        s.insert(node("normal", 85, 1));
+        RestockTaskNode emergency = node("emerg", 20, 2);
+        emergency.setEmergency(true, 500.0, "ICU shortage", "manager");
+        assertEquals(500.0, emergency.getPriority());
+        s.insert(emergency);
+        assertEquals("emerg", s.peekHighest().orElseThrow().taskId());
+        assertEquals(500.0, s.peekHighest().orElseThrow().priority());
+    }
 }

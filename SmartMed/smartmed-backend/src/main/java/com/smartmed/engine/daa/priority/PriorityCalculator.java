@@ -2,23 +2,7 @@ package com.smartmed.engine.daa.priority;
 
 import java.util.List;
 
-/**
- * Weighted restock priority:
- *
- * <pre>
- * Score = 100 * ( W1*StockUrgency + W2*ConsumptionUrgency + W3*Criticality + W4*ExpiryRisk )
- * with W1+W2+W3+W4 normalised to 1 and every factor normalised to [0,1].
- *
- * StockUrgency       = clamp( 1 - stock / (2 * reorderLevel) )          0 stock -> 1, at threshold -> 0.5, >= 2x threshold -> 0
- * ConsumptionUrgency = clamp( 1 - daysOfCover / coverHorizon )          daysOfCover = stock / avgDailyConsumption
- *                      (no consumption -> 0; stock 0 with consumption -> 1)
- * Criticality        = LOW .25 | MEDIUM .50 | HIGH .75 | CRITICAL 1.0
- * ExpiryRisk         = sum(qty_i * proximity_i) / sum(qty_i)            proximity_i = clamp((30 - daysToExpiry_i)/30)
- *                      (expired batches have proximity 1; no batches -> 0)
- * </pre>
- */
 public final class PriorityCalculator {
-
     public static final int EXPIRY_WINDOW_DAYS = 30;
     public static final double DEFAULT_COVER_HORIZON_DAYS = 14.0;
 

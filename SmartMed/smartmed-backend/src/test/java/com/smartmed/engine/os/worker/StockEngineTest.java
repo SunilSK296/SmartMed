@@ -25,7 +25,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class StockEngineTest {
-
     private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
 
     private InMemoryStockLedger ledger;
@@ -50,8 +49,6 @@ class StockEngineTest {
     private static StockEvent consume(String id, String med, long qty, String dept) {
         return StockEvent.builder(id, StockEventType.CONSUMPTION, med, qty).department(dept).user("u1", "staff").build();
     }
-
-    // ------------------------------------------------------------ spec demonstration
 
     @Test @DisplayName("Demo: 100 Paracetamol, concurrent 30 + 40 + 50 never over-deducts")
     void paracetamolDemo() throws Exception {
@@ -86,8 +83,6 @@ class StockEngineTest {
         assertEquals(0, m.queueLength());
         assertTrue(m.avgLatencyMs() < 1000);
     }
-
-    // ------------------------------------------------------------ queue + workers
 
     @Test @DisplayName("events are queued, picked up by named worker threads and completed")
     void queueAndWorkers() throws Exception {
@@ -142,7 +137,7 @@ class StockEngineTest {
     @Test @DisplayName("same-medicine contention never oversells even with a non-atomic ledger")
     void contentionOnOneMedicine() throws Exception {
         ledger.addBatch("hot", "B1", 1000, TODAY.plusDays(60));
-        int n = 400;                                           // 400 x 5 = 2000 requested > 1000 available
+        int n = 400;
         List<CompletableFuture<EventResult>> fs = new ArrayList<>();
         for (int i = 0; i < n; i++) fs.add(engine.submit(consume("hot-" + i, "hot", 5, "ER")).future());
         long applied = 0;
@@ -154,8 +149,6 @@ class StockEngineTest {
         assertEquals(0, ledger.total("hot"));
         assertTrue(engine.metrics().lockContentions() >= 0);
     }
-
-    // ------------------------------------------------------------ idempotency
 
     @Test @DisplayName("duplicate event ids are rejected and applied exactly once (concurrent flood)")
     void duplicateRejection() throws Exception {
@@ -196,8 +189,6 @@ class StockEngineTest {
         assertEquals(30, ledger.total("r"));
     }
 
-    // ------------------------------------------------------------ business rules
-
     @Test @DisplayName("insufficient stock fails the event, leaves stock untouched and is not retried")
     void insufficientStock() throws Exception {
         ledger.addBatch("low", "B1", 10, TODAY.plusDays(60));
@@ -223,7 +214,6 @@ class StockEngineTest {
         assertEquals(0, ledger.quantityOf(soon.id));
         assertEquals(0, ledger.quantityOf(mid.id));
         assertEquals(80, ledger.quantityOf(late.id));
-        // the 500 expired units must never be allocatable
         EventResult r2 = engine.submit(consume("fefo2", "f", 81, "Surgery")).future().get(5, TimeUnit.SECONDS);
         assertEquals("INSUFFICIENT_STOCK", r2.errorCode());
     }
@@ -257,8 +247,6 @@ class StockEngineTest {
         assertEquals(0, engine.metrics().submitted());
     }
 
-    // ------------------------------------------------------------ failure recovery
-
     @Test @DisplayName("transient failures are retried with back-off and eventually succeed")
     void retryThenSucceed() throws Exception {
         ledger.addBatch("t", "B1", 100, TODAY.plusDays(60));
@@ -279,7 +267,6 @@ class StockEngineTest {
         assertEquals(4, r.attempts());
         assertEquals(100, ledger.total("t2"));
         assertEquals(0, engine.lockManager().activeLocks());
-        // a retryable FAILED event can be resubmitted with the same id
         ledger.failTransiently("doomed", 0);
         SubmitResult again = engine.submit(consume("doomed", "t2", 10, "ER"));
         assertEquals(SubmitOutcome.ACCEPTED, again.outcome());
@@ -300,7 +287,6 @@ class StockEngineTest {
     @Test @DisplayName("start-up recovery re-processes events left QUEUED/PROCESSING by a crash")
     void startupRecovery() throws Exception {
         ledger.addBatch("rec", "B1", 100, TODAY.plusDays(60));
-        // simulate a previous run that registered the event and died before processing it
         store.register(consume("orphan", "rec", 40, "ICU"));
         store.markProcessing("orphan", "dead-worker", 1);
         assertEquals(EventStatus.PROCESSING, store.statusOf("orphan"));
@@ -326,8 +312,6 @@ class StockEngineTest {
         assertEquals(90, ledger.total("l"));
     }
 
-    // ------------------------------------------------------------ back-pressure + metrics
-
     @Test @DisplayName("a full queue rejects new events (back-pressure) and marks them retryable")
     void queueFull() throws Exception {
         engine.shutdown(1000);
@@ -335,7 +319,6 @@ class StockEngineTest {
         small.start();
         engine = small;
         ledger.addBatch("q", "B1", 100000, TODAY.plusDays(60));
-        // block the single worker so the queue fills deterministically
         CountDownLatch holding = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         Thread blocker = null;

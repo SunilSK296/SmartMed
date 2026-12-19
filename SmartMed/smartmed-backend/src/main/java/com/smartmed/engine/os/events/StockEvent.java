@@ -3,16 +3,10 @@ package com.smartmed.engine.os.events;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/**
- * An immutable stock event. {@code eventId} is the durable idempotency key: the same id is never
- * applied twice, even across restarts (enforced by the persistent event store and the ledger).
- */
 public record StockEvent(String eventId, StockEventType type, String medicineId, long quantity,
                          String department, String userId, String username, String batchId,
                          String batchNumber, String supplierId, LocalDate expiryDate, String reason,
                          String reference, Instant occurredAt, Instant submittedAt) {
-
-    /** Throws {@link InvalidStockEventException} if the event is structurally invalid. */
     public void validate() {
         if (eventId == null || eventId.isBlank() || eventId.length() > 120) {
             throw new InvalidStockEventException("eventId is required (max 120 chars)");
@@ -69,7 +63,6 @@ public record StockEvent(String eventId, StockEventType type, String medicineId,
         return new Builder(eventId, type, medicineId, quantity);
     }
 
-    /** Fluent builder (keeps call sites readable). */
     public static final class Builder {
         private final String eventId;
         private final StockEventType type;

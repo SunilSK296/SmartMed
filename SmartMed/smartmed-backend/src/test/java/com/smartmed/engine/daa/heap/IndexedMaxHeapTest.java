@@ -11,8 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class IndexedMaxHeapTest {
-
-    /** Minimal heap item for tests. */
     static final class Item implements HeapItem {
         private final String id;
         private double priority;
@@ -102,10 +100,10 @@ class IndexedMaxHeapTest {
         IndexedMaxHeap<Item> h = new IndexedMaxHeap<>();
         for (int i = 0; i < 15; i++) h.insert(new Item("t" + i, 100 - i));
         assertEquals("t0", h.peekMax().orElseThrow().getId());
-        h.updatePriority("t0", 1);          // decrease the root -> sift down
+        h.updatePriority("t0", 1);
         assertInvariants(h);
         assertEquals("t1", h.peekMax().orElseThrow().getId());
-        h.updatePriority("t14", 1000);      // increase a leaf -> sift up
+        h.updatePriority("t14", 1000);
         assertInvariants(h);
         assertEquals("t14", h.peekMax().orElseThrow().getId());
         assertEquals(1000, h.getTask("t14").orElseThrow().getPriority());
@@ -138,7 +136,6 @@ class IndexedMaxHeapTest {
     void heapify() {
         IndexedMaxHeap<Item> h = new IndexedMaxHeap<>();
         for (int i = 0; i < 12; i++) h.insert(new Item("t" + i, 100 - i));
-        // corrupt the root priority from outside (priority is mutable) then repair with heapify(0)
         h.getTask("t0").orElseThrow().setPriority(-1);
         assertFalse(h.isValidHeap());
         h.heapify(0);
@@ -151,7 +148,7 @@ class IndexedMaxHeapTest {
         IndexedMaxHeap<Item> h = new IndexedMaxHeap<>();
         Random r = new Random(7);
         for (int i = 0; i < 200; i++) h.insert(new Item("t" + i, r.nextInt(1000)));
-        for (Item it : h.toList()) it.setPriority(r.nextInt(1000)); // bulk external recalculation
+        for (Item it : h.toList()) it.setPriority(r.nextInt(1000));
         assertFalse(h.isValidHeap());
         h.rebuildHeap();
         assertInvariants(h);
@@ -175,7 +172,7 @@ class IndexedMaxHeapTest {
         h.insert(new Item("new", 50, 2000));
         h.insert(new Item("old", 50, 1000));
         h.insert(new Item("b", 50, 1000));
-        assertEquals("b", h.extractMax().getId());   // same time as "old", smaller id wins
+        assertEquals("b", h.extractMax().getId());
         assertEquals("old", h.extractMax().getId());
         assertEquals("new", h.extractMax().getId());
     }
@@ -243,7 +240,6 @@ class IndexedMaxHeapTest {
         Random r = new Random(1);
         for (int i = 0; i < n; i++) h.insert(new Item("t" + i, r.nextDouble()));
         HeapStats s = h.stats();
-        // insert is O(log n): average comparisons per insert is far below log2(n)=~14.3 * 2
         assertTrue(s.comparisons() < (long) n * 30, "comparisons=" + s.comparisons());
         assertEquals(n, s.inserts());
         assertInvariants(h);

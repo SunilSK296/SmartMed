@@ -13,9 +13,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Test double of the Mongo event store (unique-key insert-if-absent semantics). */
 public class InMemoryEventStore implements EventStore {
-
     static final class Rec {
         final StockEvent event;
         volatile EventStatus status = EventStatus.QUEUED;

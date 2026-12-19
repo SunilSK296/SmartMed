@@ -3,9 +3,7 @@ package com.smartmed.engine.daa.scheduler;
 import com.smartmed.engine.daa.heap.HeapItem;
 import com.smartmed.engine.daa.priority.PriorityBreakdown;
 
-/** A restock task as held by the heap. {@code priority} is the effective score (emergency aware). */
 public class RestockTaskNode implements HeapItem {
-
     private final String id;
     private final String medicineId;
     private final String medicineName;
@@ -57,7 +55,6 @@ public class RestockTaskNode implements HeapItem {
         this.priority = effective();
     }
 
-    /** Effective priority = manual override for emergencies (never below the computed score). */
     public double effective() {
         return emergency && manualOverride != null ? Math.max(manualOverride, computedScore) : computedScore;
     }

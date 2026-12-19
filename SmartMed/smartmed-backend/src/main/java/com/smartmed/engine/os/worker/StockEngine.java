@@ -34,21 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.LongAdder;
 
-/**
- * <b>E1 - Concurrency &amp; Stock Engine</b> (Operating Systems).
- *
- * <p>Supports two concurrency modes:
- * <ul>
- *   <li><b>SINGLE_WRITER</b> (default): Hash-partitioned single-writer architecture. Each partition
- *       has a dedicated worker thread, bounded queue, supervisor and group commit via {@link UnitOfWork}.
- *       Events for the same medicine are guaranteed to run on the exact same thread without locking.</li>
- *   <li><b>LOCK_BASELINE</b>: Traditional pool of workers consuming from a shared queue, using per-medicine
- *       fair locks via {@link MedicineLockManager}.</li>
- * </ul>
- * </p>
- */
 public class StockEngine {
-
     private static final System.Logger LOG = System.getLogger(StockEngine.class.getName());
     private static final int RECENT = 50;
 
@@ -58,11 +44,9 @@ public class StockEngine {
     private final Clock clock;
     private final UnitOfWork uow;
 
-    // LOCK_BASELINE mode: single shared queue and lock manager
     private final StockEventQueue sharedQueue;
     private final MedicineLockManager locks = new MedicineLockManager();
 
-    // SINGLE_WRITER mode: N partitions with bounded queues and supervisors
     private final int partitionCount;
     private final int partitionCapacity;
     private final StockEventQueue[] partitionQueues;
@@ -163,15 +147,12 @@ public class StockEngine {
         return config;
     }
 
-    /** Maps a medicineId to a partition index in [0, N-1]. */
     public int partitionOf(String medicineId) {
         if (medicineId == null) {
             return 0;
         }
         return Math.floorMod(medicineId.hashCode(), partitionCount);
     }
-
-    // ------------------------------------------------------------------ lifecycle
 
     public synchronized void start() {
         if (!running.compareAndSet(false, true)) {
@@ -205,7 +186,6 @@ public class StockEngine {
                 config.mode(), config.workers(), config.queueCapacity(), config.batchSize());
     }
 
-    /** Stops accepting work, lets queued events finish (up to the timeout) and stops the threads. */
     public synchronized void shutdown(long timeoutMs) {
         if (!running.get()) {
             return;
@@ -232,14 +212,6 @@ public class StockEngine {
         listeners.add(l);
     }
 
-    // ------------------------------------------------------------------ producer side
-
-    /**
-     * Validates, registers and enqueues an event.
-     *
-     * <p>Admission order: validate, in-flight check, cheap partition capacity check,
-     * THEN store.register, then offer. Rejections due to capacity cause zero EventStore writes.</p>
-     */
     public SubmitResult submit(StockEvent event) {
         event.validate();
         if (!running.get()) {
@@ -349,7 +321,6 @@ public class StockEngine {
         }
     }
 
-    /** Re-queues events that were QUEUED/PROCESSING when the process stopped. Safe to call repeatedly. */
     public int recover() {
         int count = 0;
         for (StockEvent e : store.findRecoverable(config.queueCapacity())) {
@@ -376,8 +347,6 @@ public class StockEngine {
         }
         return count;
     }
-
-    // ------------------------------------------------------------------ single writer supervisor & consumer
 
     private void runPartitionSupervisor(int p, WorkerState ws) {
         while (running.get() && !partitions[p].halted) {
@@ -623,8 +592,6 @@ public class StockEngine {
         }
     }
 
-    // ------------------------------------------------------------------ baseline mode consumer
-
     private void baselineWorkerLoop(WorkerState ws) {
         Thread.currentThread().setName(ws.name);
         while (running.get()) {
@@ -716,8 +683,6 @@ public class StockEngine {
         }
     }
 
-    // ------------------------------------------------------------------ common helpers
-
     private EventResult failure(StockEvent ev, String code, String message, String worker, int attempt,
                                 QueuedEvent qe) {
         return new EventResult(ev.eventId(), ev.type(), ev.medicineId(), EventStatus.FAILED, ev.quantity(), 0,
@@ -766,9 +731,6 @@ public class StockEngine {
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - qe.submittedNanos());
     }
 
-    // ------------------------------------------------------------------ observation
-
-    /** Waits until every accepted event has reached a terminal state. */
     public boolean awaitIdle(long timeoutMs) {
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         while (System.nanoTime() < deadline) {

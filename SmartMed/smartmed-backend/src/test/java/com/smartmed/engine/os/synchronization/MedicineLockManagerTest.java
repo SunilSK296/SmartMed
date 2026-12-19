@@ -11,10 +11,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class MedicineLockManagerTest {
-
     @Test void providesMutualExclusionPerKey() throws Exception {
         MedicineLockManager m = new MedicineLockManager();
-        int[] counter = {0};                       // intentionally non-volatile, non-atomic
+        int[] counter = {0};
         AtomicInteger inside = new AtomicInteger();
         AtomicInteger maxInside = new AtomicInteger();
         ExecutorService pool = Executors.newFixedThreadPool(16);
@@ -51,7 +50,7 @@ class MedicineLockManagerTest {
         }));
         holder.start();
         assertTrue(holding.await(5, TimeUnit.SECONDS));
-        assertEquals("ok", m.withLock("B", 200, () -> "ok"));   // would time out if B depended on A
+        assertEquals("ok", m.withLock("B", 200, () -> "ok"));
         release.countDown();
         holder.join();
         assertEquals(0, m.activeLocks());
@@ -89,7 +88,6 @@ class MedicineLockManagerTest {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch done = new CountDownLatch(2);
         AtomicInteger ops = new AtomicInteger();
-        // opposite request order - without global ordering this classic pattern deadlocks
         pool.submit(() -> { for (int i = 0; i < 2000; i++) m.withLocks(List.of("A", "B"), 5000, ops::incrementAndGet); done.countDown(); });
         pool.submit(() -> { for (int i = 0; i < 2000; i++) m.withLocks(List.of("B", "A"), 5000, ops::incrementAndGet); done.countDown(); });
         assertTrue(done.await(30, TimeUnit.SECONDS), "deadlock suspected");

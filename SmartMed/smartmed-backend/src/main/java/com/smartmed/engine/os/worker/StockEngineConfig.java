@@ -1,19 +1,7 @@
 package com.smartmed.engine.os.worker;
 
-/**
- * Tunables of the concurrency engine.
- *
- * @param workers          number of worker threads (consumers / partitions)
- * @param queueCapacity    bounded queue size (back-pressure threshold)
- * @param maxAttempts      attempts per event for retryable failures
- * @param lockTimeoutMs    max wait for a per-medicine lock (LOCK_BASELINE mode)
- * @param retryBaseDelayMs first retry delay; doubled per attempt (capped at 5 s)
- * @param mode             engine mode (SINGLE_WRITER or LOCK_BASELINE)
- * @param batchSize        group commit batch size K (1 disables group commit)
- */
 public record StockEngineConfig(int workers, int queueCapacity, int maxAttempts, long lockTimeoutMs,
                                 long retryBaseDelayMs, Mode mode, int batchSize) {
-
     public enum Mode {
         SINGLE_WRITER,
         LOCK_BASELINE

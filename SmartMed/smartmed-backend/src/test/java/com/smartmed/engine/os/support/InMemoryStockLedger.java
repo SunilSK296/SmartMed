@@ -17,14 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Test double of the database ledger. It is deliberately <b>not</b> atomic on its own: between
- * reading the available stock and writing the new quantities it yields the CPU, so any missing
- * synchronisation in the engine shows up as overselling. Correctness therefore depends on the
- * engine's per-medicine locking - exactly what the tests verify.
- */
 public class InMemoryStockLedger implements StockLedger {
-
     public static final class Batch {
         public final String id;
         public final String number;
@@ -58,12 +51,10 @@ public class InMemoryStockLedger implements StockLedger {
         return b;
     }
 
-    /** Fail the first {@code times} attempts of this event with a transient error. */
     public void failTransiently(String eventId, int times) {
         transientFailures.put(eventId, new AtomicInteger(times));
     }
 
-    /** Apply the event, then throw (simulates a crash between "stock updated" and "event marked done"). */
     public void crashAfterApply(String eventId) {
         crashAfterApply.add(eventId);
     }
@@ -102,7 +93,7 @@ public class InMemoryStockLedger implements StockLedger {
         }
         LedgerResult prior = applied.get(e.eventId());
         if (prior != null) {
-            return prior;                                  // idempotent replay
+            return prior;
         }
         LedgerResult result = switch (e.type()) {
             case CONSUMPTION -> consume(e);
@@ -124,7 +115,7 @@ public class InMemoryStockLedger implements StockLedger {
         if (available < e.quantity()) {
             throw new InsufficientStockException("Requested " + e.quantity() + " but only " + available + " available");
         }
-        Thread.yield();                                    // widen the race window on purpose
+        Thread.yield();
         List<AllocationLine> lines = new ArrayList<>();
         long remaining = e.quantity();
         for (Batch b : sorted) {

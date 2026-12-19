@@ -11,21 +11,7 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
-/**
- * Per-medicine mutual exclusion using fair {@link ReentrantLock}s.
- *
- * <ul>
- *   <li>Events for the <b>same</b> medicine are serialised; events for different medicines run in parallel.</li>
- *   <li>Lock entries are reference counted and removed when unused, so memory stays bounded.</li>
- *   <li>Acquisition uses {@code tryLock(timeout)} so a stuck holder can never block workers forever.</li>
- *   <li><b>Deadlock avoidance:</b> a single-medicine event holds exactly one lock; when several
- *       medicines must be locked ({@link #withLocks}) they are always acquired in sorted key order
- *       (global lock ordering), which makes circular wait impossible.</li>
- *   <li>Locks are released in {@code finally}, also when the action throws.</li>
- * </ul>
- */
 public final class MedicineLockManager {
-
     private static final class Entry {
         final ReentrantLock lock = new ReentrantLock(true);
         int refs;
@@ -45,7 +31,6 @@ public final class MedicineLockManager {
         }
     }
 
-    /** Locks all keys in sorted order (deadlock-free) and runs the action. */
     public <T> T withLocks(Collection<String> keys, long timeoutMs, Supplier<T> action) {
         List<String> ordered = new ArrayList<>(new TreeSet<>(keys));
         List<Entry> held = new ArrayList<>(ordered.size());
@@ -105,7 +90,6 @@ public final class MedicineLockManager {
         }
     }
 
-    /** Number of lock entries currently in use (held or awaited). 0 when the system is idle. */
     public int activeLocks() {
         synchronized (entries) {
             return entries.size();
@@ -116,7 +100,6 @@ public final class MedicineLockManager {
         return acquisitions.sum();
     }
 
-    /** How many acquisitions had to wait because another thread held the lock. */
     public long contentions() {
         return contentions.sum();
     }

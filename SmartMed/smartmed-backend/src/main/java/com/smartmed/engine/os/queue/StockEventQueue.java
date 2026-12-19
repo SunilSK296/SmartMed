@@ -9,13 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Bounded producer/consumer queue between request threads (producers) and stock workers
- * (consumers), built on an internal deque. Supports group draining for batch commit and
- * head-insertion for retry ordering.
- */
 public final class StockEventQueue {
-
     private final Deque<QueuedEvent> deque = new ArrayDeque<>();
     private final ReentrantLock lock = new ReentrantLock();
     private final Condition notEmpty = lock.newCondition();
@@ -29,7 +23,6 @@ public final class StockEventQueue {
         this.capacity = capacity;
     }
 
-    /** Non-blocking enqueue at the tail. @return false if the queue is full. */
     public boolean offer(QueuedEvent e) {
         if (count.get() >= capacity) {
             return false;
@@ -48,10 +41,6 @@ public final class StockEventQueue {
         }
     }
 
-    /**
-     * Enqueue at the head for retry ordering.
-     * Retries may exceed nominal capacity by at most the number of in-flight events.
-     */
     public void offerFirst(QueuedEvent e) {
         lock.lock();
         try {
@@ -63,7 +52,6 @@ public final class StockEventQueue {
         }
     }
 
-    /** Waits up to {@code timeoutMs} for the next event; null on timeout. */
     public QueuedEvent poll(long timeoutMs) throws InterruptedException {
         long nanos = TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         lock.lockInterruptibly();
@@ -82,7 +70,6 @@ public final class StockEventQueue {
         }
     }
 
-    /** Drains up to {@code maxElements} waiting events from the head into the given collection. */
     public int drainTo(List<QueuedEvent> c, int maxElements) {
         lock.lock();
         try {
@@ -97,7 +84,6 @@ public final class StockEventQueue {
         }
     }
 
-    /** Drains and returns all waiting events. */
     public List<QueuedEvent> drainAll() {
         lock.lock();
         try {
@@ -110,7 +96,6 @@ public final class StockEventQueue {
         }
     }
 
-    /** Thread-safe, non-blocking size check. */
     public int size() {
         return count.get();
     }

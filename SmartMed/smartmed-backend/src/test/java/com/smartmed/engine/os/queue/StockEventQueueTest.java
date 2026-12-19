@@ -10,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class StockEventQueueTest {
-
     private static QueuedEvent event(String id) {
         StockEvent e = StockEvent.builder(id, StockEventType.CONSUMPTION, "med", 1)
                 .department("ICU").user("u1", "staff").build();
@@ -64,7 +63,6 @@ class StockEventQueueTest {
         assertTrue(q.offer(event("e2")));
         assertFalse(q.offer(event("e3")));
 
-        // Retries go to head even if full
         q.offerFirst(event("retry-1"));
         assertEquals(3, q.size());
 

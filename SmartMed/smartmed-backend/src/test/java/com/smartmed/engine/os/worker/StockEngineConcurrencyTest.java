@@ -31,7 +31,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class StockEngineConcurrencyTest {
-
     private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
 
     private InMemoryStockLedger ledger;
@@ -59,7 +58,6 @@ class StockEngineConcurrencyTest {
         return b.build();
     }
 
-    // ------------------------------------------------------------ 2. Routing
     @Test
     @DisplayName("2. Routing: 5,000 events over many medicines route to exactly ONE worker thread per medicine for all 4 types")
     void routingOverManyMedicines() throws Exception {
@@ -74,7 +72,7 @@ class StockEngineConcurrencyTest {
 
         Map<String, Set<String>> threadPerMedicine = new ConcurrentHashMap<>();
         int events = 5000;
-        StockEventType[] types = StockEventType.values(); // CONSUMPTION, RECEIPT, ADJUSTMENT, WRITE_OFF
+        StockEventType[] types = StockEventType.values();
         List<CompletableFuture<EventResult>> futures = new ArrayList<>(events);
 
         for (int i = 0; i < events; i++) {
@@ -107,7 +105,6 @@ class StockEngineConcurrencyTest {
         }
     }
 
-    // ------------------------------------------------------------ 3. No locks in SINGLE_WRITER
     @Test
     @DisplayName("3. No locks in SINGLE_WRITER mode: lock acquisitions, contentions and active locks are 0")
     void noLocksInSingleWriter() throws Exception {
@@ -137,7 +134,6 @@ class StockEngineConcurrencyTest {
         assertEquals(0, engine.lockManager().acquisitions());
     }
 
-    // ------------------------------------------------------------ 4. Per-medicine order
     @Test
     @DisplayName("4. Per-medicine order: with one submitting thread, apply order equals submission order with retries")
     void perMedicineOrderWithRetries() throws Exception {
@@ -145,7 +141,7 @@ class StockEngineConcurrencyTest {
         engine.start();
 
         ledger.addBatch("ordered-med", "B1", 1000, TODAY.plusDays(100));
-        ledger.failTransiently("ord-2", 2); // ord-2 fails transiently twice
+        ledger.failTransiently("ord-2", 2);
 
         List<String> executionOrder = Collections.synchronizedList(new ArrayList<>());
         engine.addListener(new com.smartmed.engine.os.events.StockEventListener() {
@@ -159,7 +155,6 @@ class StockEngineConcurrencyTest {
             public void onFailed(StockEvent e, EventResult r) { }
         });
 
-        // Single submitting thread submits sequential events and awaits each result
         for (int i = 1; i <= 5; i++) {
             EventResult r = engine.submit(event("ord-" + i, StockEventType.CONSUMPTION, "ordered-med", 10))
                     .future().get(10, TimeUnit.SECONDS);
@@ -170,7 +165,6 @@ class StockEngineConcurrencyTest {
                 "Events must complete in exact submission order even with retry of ord-2");
     }
 
-    // ------------------------------------------------------------ 5. Group commit
     @Test
     @DisplayName("5. Group commit: transactional UnitOfWork batches events under load, K=1 gives 1 tx per event")
     void groupCommitUnderLoad() throws Exception {
@@ -180,7 +174,7 @@ class StockEngineConcurrencyTest {
             public <T> T inTransaction(Supplier<T> work) {
                 txCount.incrementAndGet();
                 try {
-                    Thread.sleep(2); // simulate database commit latency
+                    Thread.sleep(2);
                 } catch (InterruptedException ignored) { }
                 return work.get();
             }
@@ -190,14 +184,12 @@ class StockEngineConcurrencyTest {
             }
         }
 
-        // Test with K = 16
         CountingUow uowK16 = new CountingUow();
         StockEngineConfig cfg16 = new StockEngineConfig(1, 1000, 4, 5000, 10, StockEngineConfig.Mode.SINGLE_WRITER, 16);
         StockEngine engine16 = new StockEngine(ledger, store, cfg16, Clock.systemUTC(), uowK16);
         engine16.start();
         ledger.addBatch("gc-med", "B1", 100_000, TODAY.plusDays(100));
 
-        // Submit 64 events rapidly to 1 partition
         List<CompletableFuture<EventResult>> f16 = new ArrayList<>();
         for (int i = 0; i < 64; i++) {
             f16.add(engine16.submit(event("gc16-" + i, StockEventType.CONSUMPTION, "gc-med", 1)).future());
@@ -212,7 +204,6 @@ class StockEngineConcurrencyTest {
         assertTrue(engine16.metrics().groupCommits() > 0, "Group commits must be recorded");
         engine16.shutdown(2000);
 
-        // Test with K = 1
         CountingUow uowK1 = new CountingUow();
         StockEngineConfig cfg1 = new StockEngineConfig(1, 1000, 4, 5000, 10, StockEngineConfig.Mode.SINGLE_WRITER, 1);
         StockEngine engine1 = new StockEngine(ledger, store, cfg1, Clock.systemUTC(), uowK1);
@@ -230,14 +221,12 @@ class StockEngineConcurrencyTest {
         engine1.shutdown(2000);
     }
 
-    // ------------------------------------------------------------ 6. Batch isolation
     @Test
     @DisplayName("6. Batch isolation: one poisoned event (business failure and transient failure) does not fail other events in batch")
     void batchIsolation() throws Exception {
         class RollbackUow implements UnitOfWork {
             @Override
             public <T> T inTransaction(Supplier<T> work) {
-                // Simulates Spring TransactionTemplate: if work throws, outer transaction rolls back
                 return work.get();
             }
             @Override
@@ -253,10 +242,8 @@ class StockEngineConcurrencyTest {
 
         ledger.addBatch("iso-med", "B1", 100, TODAY.plusDays(100));
 
-        // Variant A: business failure (insufficient stock)
-        // Submit 4 events together where ev-2 asks for 500 (available 100)
         var f1 = engine.submit(event("iso-1", StockEventType.CONSUMPTION, "iso-med", 10)).future();
-        var f2 = engine.submit(event("iso-2", StockEventType.CONSUMPTION, "iso-med", 500)).future(); // poisoned
+        var f2 = engine.submit(event("iso-2", StockEventType.CONSUMPTION, "iso-med", 500)).future();
         var f3 = engine.submit(event("iso-3", StockEventType.CONSUMPTION, "iso-med", 10)).future();
         var f4 = engine.submit(event("iso-4", StockEventType.CONSUMPTION, "iso-med", 10)).future();
 
@@ -268,7 +255,6 @@ class StockEngineConcurrencyTest {
         assertTrue(f4.get(10, TimeUnit.SECONDS).isSuccess());
         assertEquals(70, ledger.total("iso-med"), "100 - 3*10 = 70");
 
-        // Variant B: transient failure
         ledger.failTransiently("iso-transient", 1);
         var f5 = engine.submit(event("iso-5", StockEventType.CONSUMPTION, "iso-med", 5)).future();
         var f6 = engine.submit(event("iso-transient", StockEventType.CONSUMPTION, "iso-med", 5)).future();
@@ -280,7 +266,6 @@ class StockEngineConcurrencyTest {
         assertEquals(55, ledger.total("iso-med"), "70 - 3*5 = 55");
     }
 
-    // ------------------------------------------------------------ 7. Non-transactional UnitOfWork
     @Test
     @DisplayName("7. Non-transactional UnitOfWork works and keeps per-event isolation")
     void nonTransactionalUnitOfWork() throws Exception {
@@ -293,7 +278,7 @@ class StockEngineConcurrencyTest {
         ledger.addBatch("nontx-med", "B1", 50, TODAY.plusDays(100));
 
         var f1 = engine.submit(event("ntx-1", StockEventType.CONSUMPTION, "nontx-med", 10)).future();
-        var f2 = engine.submit(event("ntx-2", StockEventType.CONSUMPTION, "nontx-med", 500)).future(); // fails
+        var f2 = engine.submit(event("ntx-2", StockEventType.CONSUMPTION, "nontx-med", 500)).future();
         var f3 = engine.submit(event("ntx-3", StockEventType.CONSUMPTION, "nontx-med", 10)).future();
 
         assertTrue(f1.get(5, TimeUnit.SECONDS).isSuccess());
@@ -302,7 +287,6 @@ class StockEngineConcurrencyTest {
         assertEquals(30, ledger.total("nontx-med"));
     }
 
-    // ------------------------------------------------------------ 8. Supervisor
     @Test
     @DisplayName("8. Supervisor: Throwable/Error does not kill partition thread; repeated failures halt only that partition")
     void supervisorProtectionAndHalt() throws Exception {
@@ -316,7 +300,6 @@ class StockEngineConcurrencyTest {
         int p1 = (p0 + 1) % 2;
         String med0 = "sup-med-0";
         String med1 = "sup-med-1";
-        // Ensure med1 hashes to different partition
         if (engine.partitionOf(med1) == p0) {
             for (int k = 2; k < 100; k++) {
                 if (engine.partitionOf("sup-med-" + k) == p1) {
@@ -327,7 +310,6 @@ class StockEngineConcurrencyTest {
             }
         }
 
-        // Part 1: One Error in partition p0 does NOT kill later events
         ledger.setBeforeApplyHook(med0, () -> {
             throw new AssertionError("Simulated fatal JVM error in partition");
         });
@@ -335,12 +317,10 @@ class StockEngineConcurrencyTest {
         assertFalse(errResult.isSuccess());
         assertEquals("INTERNAL_ERROR", errResult.errorCode());
 
-        // Now remove the error hook, partition p0 should continue serving!
         ledger.setBeforeApplyHook(med0, null);
         EventResult goodResult = engine.submit(event("healthy-1", StockEventType.CONSUMPTION, med0, 10)).future().get(5, TimeUnit.SECONDS);
         assertTrue(goodResult.isSuccess(), "Partition thread must keep serving after an Error");
 
-        // Part 2: Induce repeated crashes (>5 crashes in 10s) on partition p0
         ledger.setBeforeApplyHook(med0, () -> {
             throw new Error("repeated crash");
         });
@@ -349,23 +329,19 @@ class StockEngineConcurrencyTest {
             assertFalse(r.isSuccess());
         }
 
-        // Partition p0 must now be marked HALTED!
         OsMetrics m = engine.metrics();
         PartitionMetrics pm0 = m.partitions().get(p0);
         assertTrue(pm0.halted(), "Partition " + p0 + " must be HALTED after >5 failures");
 
-        // New submits for halted partition p0 return QUEUE_FULL with errorCode PARTITION_HALTED
         SubmitResult s = engine.submit(event("rejected-halted", StockEventType.CONSUMPTION, med0, 1));
         assertEquals(SubmitOutcome.QUEUE_FULL, s.outcome());
         assertEquals("PARTITION_HALTED", s.future().get().errorCode());
 
-        // Part 3: Other partition p1 continues working normally!
         EventResult rOther = engine.submit(event("other-ok", StockEventType.CONSUMPTION, med1, 10)).future().get(5, TimeUnit.SECONDS);
         assertTrue(rOther.isSuccess(), "Partition " + p1 + " must continue working normally");
         assertFalse(engine.metrics().partitions().get(p1).halted());
     }
 
-    // ------------------------------------------------------------ 9. Idempotency without holes
     @Test
     @DisplayName("9. Idempotency: 200-thread duplicate flood and duplicate of unrecovered pre-crash event never return null")
     void idempotencyWithoutHoles() throws Exception {
@@ -374,7 +350,6 @@ class StockEngineConcurrencyTest {
 
         ledger.addBatch("idem-med", "B1", 10_000, TODAY.plusDays(100));
 
-        // 200-thread flood of the exact same event
         int threads = 200;
         CountDownLatch startLatch = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(threads);
@@ -403,11 +378,9 @@ class StockEngineConcurrencyTest {
         pool.shutdown();
         assertEquals(1, ledger.applyCalls(), "Ledger apply must be called exactly once for duplicate flood");
 
-        // Pre-crash event left in store as QUEUED and not yet recovered
         StockEvent preCrash = event("pre-crash-1", StockEventType.CONSUMPTION, "idem-med", 10);
-        store.register(preCrash); // registered in store, status QUEUED
+        store.register(preCrash);
 
-        // Duplicate submission of unrecovered pre-crash event must be re-enqueued and complete with real result
         SubmitResult sub = engine.submit(preCrash);
         assertEquals(SubmitOutcome.DUPLICATE, sub.outcome());
         EventResult recoveredResult = sub.future().get(5, TimeUnit.SECONDS);
@@ -417,11 +390,9 @@ class StockEngineConcurrencyTest {
         assertEquals(9985, recoveredResult.resultingTotal());
     }
 
-    // ------------------------------------------------------------ 10. Overload: zero EventStore writes
     @Test
     @DisplayName("10. Overload: when partition is full, EventStore.register is NOT called for rejected requests")
     void overloadZeroEventStoreWrites() throws Exception {
-        // workers=1, queueCapacity=2 -> partitionCapacity=2
         engine = new StockEngine(ledger, store, new StockEngineConfig(1, 2, 2, 5000, 10));
         engine.start();
 
@@ -436,17 +407,14 @@ class StockEngineConcurrencyTest {
             } catch (InterruptedException ignored) { }
         });
 
-        // Occupy worker
         engine.submit(event("blocker", StockEventType.CONSUMPTION, "full-med", 1));
         assertTrue(holding.await(5, TimeUnit.SECONDS));
 
-        // Fill partition queue capacity (2 slots)
         engine.submit(event("fill-1", StockEventType.CONSUMPTION, "full-med", 1));
         engine.submit(event("fill-2", StockEventType.CONSUMPTION, "full-med", 1));
 
         int registerCallsBefore = store.registerCalls();
 
-        // Submit 5 requests to the full partition
         int rejected = 0;
         for (int i = 0; i < 5; i++) {
             SubmitResult s = engine.submit(event("overflow-" + i, StockEventType.CONSUMPTION, "full-med", 1));
@@ -466,7 +434,6 @@ class StockEngineConcurrencyTest {
         assertTrue(engine.awaitIdle(5000));
     }
 
-    // ------------------------------------------------------------ 11. Skew
     @Test
     @DisplayName("11. Skew: 90% traffic on one medicine preserves conservation and partition metrics show imbalance")
     void trafficSkew() throws Exception {
@@ -505,7 +472,6 @@ class StockEngineConcurrencyTest {
         }
         assertTrue(engine.awaitIdle(5000));
 
-        // Conservation holds, no negative stock
         assertEquals(100_000 - hotCount, ledger.total(hotMed));
         assertTrue(ledger.total(hotMed) >= 0);
 
@@ -525,7 +491,6 @@ class StockEngineConcurrencyTest {
         assertEquals(coldCount, otherProcessed, "Cold partitions must share the remaining 100 events");
     }
 
-    // ------------------------------------------------------------ 12. Fault isolation & inFlight cleanup
     @Test
     @DisplayName("12. Store.register failure cleans up inFlight so a subsequent retry succeeds")
     void storeRegisterFailureDoesNotLeakInFlight() throws Exception {
@@ -554,7 +519,6 @@ class StockEngineConcurrencyTest {
         StockEvent ev = event("reg-fail-1", StockEventType.CONSUMPTION, "flaky-med", 5);
         assertThrows(RuntimeException.class, () -> engine.submit(ev));
 
-        // Must NOT hang as an orphaned in-flight duplicate; must succeed on retry
         EventResult res = engine.submit(ev).future().get(5, TimeUnit.SECONDS);
         assertTrue(res.isSuccess());
         assertEquals(95, ledger.total("flaky-med"));

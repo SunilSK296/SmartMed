@@ -1,8 +1,6 @@
 package com.smartmed.engine.os.events;
 
-/** Base class of failures raised while applying a stock event. */
 public class StockOperationException extends RuntimeException {
-
     private final String code;
     private final boolean retryable;
 
@@ -16,7 +14,6 @@ public class StockOperationException extends RuntimeException {
         return code;
     }
 
-    /** True if re-applying the same event later may succeed (infrastructure failure, lock timeout). */
     public boolean isRetryable() {
         return retryable;
     }

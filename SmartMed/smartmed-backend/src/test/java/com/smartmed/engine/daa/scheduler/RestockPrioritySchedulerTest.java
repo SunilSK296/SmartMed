@@ -12,7 +12,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 class RestockPrioritySchedulerTest {
-
     private static RestockTaskNode node(String id, double score, long t) {
         return new RestockTaskNode(id, "m-" + id, "Med " + id, t, score, null);
     }
@@ -35,7 +34,7 @@ class RestockPrioritySchedulerTest {
         s.markEmergency("a", 500, "outbreak", "pm");
         assertEquals("a", s.peekHighest().orElseThrow().taskId());
         assertEquals(500, s.get("a").orElseThrow().priority());
-        s.recalculate("a", 10, null);                       // computed drops, override must stay
+        s.recalculate("a", 10, null);
         assertEquals(500, s.get("a").orElseThrow().priority());
         assertEquals(10, s.get("a").orElseThrow().computedScore());
         s.recalculate("b", 95, null);
@@ -74,7 +73,7 @@ class RestockPrioritySchedulerTest {
         assertTrue(snap.indexConsistent());
         assertEquals(-1, snap.array().get(0).parent());
         assertEquals("b", snap.highest().taskId());
-        assertEquals("EXTRACT_MAX", snap.operations().get(0).type());   // newest first
+        assertEquals("EXTRACT_MAX", snap.operations().get(0).type());
         assertEquals(4, snap.operations().size());
         assertEquals(3, snap.stats().inserts());
     }

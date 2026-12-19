@@ -2,28 +2,9 @@ package com.smartmed.engine.daa.heap;
 
 import java.util.*;
 
-/**
- * High-Performance <b>4-ary Max Heap</b> with <b>Direct Addressing & Flat Open-Addressing</b>.
- *
- * <p>Architectural Evolution (Engine E2):</p>
- * <ul>
- *   <li><b>Removed java.util.HashMap</b>: Completely eliminates pointer-chained Node/Entry object allocations,
- *       hash collisions, and GC pause times during continuous real-time restock recalculations.</li>
- *   <li><b>Flat Open-Addressing Table</b>: Primitive parallel arrays ({@code String[]}, {@code int[]}, {@code byte[]})
- *       with power-of-two bitmasking and linear probing, maximizing CPU L1/L2 spatial cacheline prefetching.</li>
- *   <li><b>Direct Addressing Array</b>: Provides instantaneous O(1) single RAM dereference for integer-addressable IDs.</li>
- *   <li><b>4-ary Branching ($d=4$)</b>: Four 8-byte child pointers fit within a single 64-byte CPU cache line,
- *       slashing tree depth by 50% compared to binary heaps while incurring only 1 memory cache fetch per sift level.</li>
- *   <li><b>Floyd's Linear Bottom-Up Reconstruction ($O(n)$)</b>: Rebuilds large hospital inventory batches in linear time.</li>
- * </ul>
- *
- * @param <T> Item type extending {@link HeapItem}
- */
 public class FourAryMaxHeap<T extends HeapItem> {
-
     public static final int BRANCHING_FACTOR = 4;
 
-    // Slot states for Flat Open-Addressing Table
     private static final byte EMPTY = 0;
     private static final byte OCCUPIED = 1;
     private static final byte DELETED = 2;
@@ -31,10 +12,8 @@ public class FourAryMaxHeap<T extends HeapItem> {
     private static final int INITIAL_FLAT_CAPACITY = 256;
     private static final double MAX_LOAD_FACTOR = 0.70;
 
-    // ------------------------------------------------------------------ Core Heap Storage
     protected final List<T> heap = new ArrayList<>();
 
-    // ------------------------------------------------------------------ Flat Open-Addressing Table
     private String[] flatKeys;
     private int[] flatPositions;
     private byte[] flatStates;
@@ -43,12 +22,10 @@ public class FourAryMaxHeap<T extends HeapItem> {
     private int flatSize = 0;
     private int flatTombstones = 0;
 
-    // ------------------------------------------------------------------ Direct Addressing Array
     private int[] directTable;
     private static final int INITIAL_DIRECT_CAPACITY = 4096;
     private static final int MAX_DIRECT_CAPACITY = 65_536;
 
-    // Performance & operational counters
     protected long comparisons;
     protected long swaps;
     protected long inserts;
@@ -65,8 +42,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
     public FourAryMaxHeap() {
         this(INITIAL_FLAT_CAPACITY);
     }
-
-    // ------------------------------------------------------------------ Flat & Direct Table Internals
 
     private void initFlatTable(int cap) {
         this.flatCapacity = nextPowerOfTwo(Math.max(16, cap));
@@ -115,7 +90,7 @@ public class FourAryMaxHeap<T extends HeapItem> {
                 if (firstDeleted == -1) {
                     firstDeleted = slot;
                 }
-            } else { // EMPTY
+            } else {
                 int target = (firstDeleted != -1) ? firstDeleted : slot;
                 if (flatStates[target] == DELETED) {
                     flatTombstones--;
@@ -199,7 +174,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
                 break;
             }
         }
-        // Fallback: put if not yet present
         flatPut(key, newHeapIndex);
     }
 
@@ -218,7 +192,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         }
     }
 
-    // Direct Addressing Array helpers
     private int extractIntId(String id) {
         if (id == null) return -1;
         int lastDash = id.lastIndexOf('-');
@@ -256,8 +229,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         }
     }
 
-    // ------------------------------------------------------------------ 4-Ary Index Formulas
-
     public static int parentOf(int i) {
         return i <= 0 ? -1 : (i - 1) / BRANCHING_FACTOR;
     }
@@ -287,12 +258,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         };
     }
 
-    // ------------------------------------------------------------------ Public Heap Operations
-
-    /**
-     * Inserts an item into the 4-ary Max Heap. O(log4 n).
-     * Synchronizes position in the Flat Open-Addressing Table and Direct Table.
-     */
     public void insert(T item) {
         if (item == null) {
             throw new IllegalArgumentException("Item must not be null");
@@ -317,9 +282,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         inserts++;
     }
 
-    /**
-     * Removes and returns the highest priority element at root (index 0). O(4 log4 n).
-     */
     public T extractMax() {
         if (heap.isEmpty()) {
             throw new NoSuchElementException("Heap is empty; cannot extract maximum");
@@ -330,16 +292,10 @@ public class FourAryMaxHeap<T extends HeapItem> {
         return max;
     }
 
-    /**
-     * Returns the highest priority item without removing it. O(1).
-     */
     public Optional<T> peekMax() {
         return heap.isEmpty() ? Optional.empty() : Optional.of(heap.get(0));
     }
 
-    /**
-     * Updates the priority score of an item by String ID and repositions it. O(log4 n).
-     */
     public void updatePriority(String id, double newPriority) {
         if (Double.isNaN(newPriority)) {
             throw new IllegalArgumentException("Priority must not be NaN");
@@ -355,9 +311,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         updates++;
     }
 
-    /**
-     * Direct integer ID priority update. Instant O(1) table lookup + O(log4 n) repositioning.
-     */
     public void updatePriority(int intId, double newPriority) {
         if (Double.isNaN(newPriority)) {
             throw new IllegalArgumentException("Priority must not be NaN");
@@ -376,9 +329,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         updates++;
     }
 
-    /**
-     * Increases key priority (siftUp only). O(log4 n).
-     */
     public void increaseKey(String id, double newPriority) {
         if (Double.isNaN(newPriority)) {
             throw new IllegalArgumentException("Priority must not be NaN");
@@ -394,9 +344,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         updates++;
     }
 
-    /**
-     * Deletes an item by ID and returns it. O(log4 n).
-     */
     public T delete(String id) {
         int i = indexOf(id);
         T item = heap.get(i);
@@ -405,31 +352,19 @@ public class FourAryMaxHeap<T extends HeapItem> {
         return item;
     }
 
-    /**
-     * Deletes an item by ID (alias for delete). O(log4 n).
-     */
     public T deleteById(String id) {
         return delete(id);
     }
 
-    /**
-     * O(1) lookup by ID using Direct Addressing (fast path) or Flat Open-Addressing Table (fallback).
-     */
     public Optional<T> getTask(String id) {
         int i = indexOfId(id);
         return i < 0 ? Optional.empty() : Optional.of(heap.get(i));
     }
 
-    /**
-     * Find by ID (alias for getTask).
-     */
     public Optional<T> findById(String id) {
         return getTask(id);
     }
 
-    /**
-     * Instantaneous O(1) lookup via Direct Addressing Array.
-     */
     public int getByIntId(int intId) {
         if (intId >= 0 && intId < directTable.length) {
             int idx = directTable[intId];
@@ -463,9 +398,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         siftDown(i);
     }
 
-    /**
-     * Rebuilds the 4-ary heap in linear O(n) time using Floyd's bottom-up algorithm.
-     */
     public void rebuildHeap() {
         initFlatTable(Math.max(INITIAL_FLAT_CAPACITY, heap.size() * 2));
         Arrays.fill(directTable, -1);
@@ -488,9 +420,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         }
     }
 
-    /**
-     * Replaces content with {@code items} and builds 4-ary heap in linear O(n) time.
-     */
     public void rebuildFrom(Collection<? extends T> items) {
         heap.clear();
         initFlatTable(Math.max(INITIAL_FLAT_CAPACITY, items.size() * 2));
@@ -552,8 +481,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
         return stats();
     }
 
-    // ------------------------------------------------------------------ Validation & Invariants
-
     public boolean isValidHeap() {
         for (int i = 1; i < heap.size(); i++) {
             if (ranksBelow(heap.get(parentOf(i)), heap.get(i))) {
@@ -589,8 +516,6 @@ public class FourAryMaxHeap<T extends HeapItem> {
     public boolean validateHeap() {
         return validate();
     }
-
-    // ------------------------------------------------------------------ Internal Heap Mechanics
 
     private int indexOf(String id) {
         int i = indexOfId(id);
@@ -681,11 +606,11 @@ public class FourAryMaxHeap<T extends HeapItem> {
     private boolean ranksBelow(HeapItem a, HeapItem b) {
         int c = Double.compare(a.getPriority(), b.getPriority());
         if (c != 0) {
-            return c < 0; // a has lower priority -> ranks below
+            return c < 0;
         }
         c = Long.compare(a.getCreatedAtMillis(), b.getCreatedAtMillis());
         if (c != 0) {
-            return c > 0; // a is newer -> ranks below older b
+            return c > 0;
         }
         return a.getId().compareTo(b.getId()) > 0;
     }

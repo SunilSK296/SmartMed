@@ -4,9 +4,7 @@ import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicLongArray;
 import java.util.concurrent.atomic.LongAdder;
 
-/** Lock-free latency statistics: running average/max plus a ring buffer of the last samples for p95/p99. */
 final class LatencyTracker {
-
     private static final int RING = 4096;
 
     private final AtomicLongArray ring = new AtomicLongArray(RING);

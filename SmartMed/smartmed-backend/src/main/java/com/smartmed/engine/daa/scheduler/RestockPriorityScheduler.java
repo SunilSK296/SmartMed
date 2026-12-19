@@ -15,13 +15,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
-/**
- * Thread-safe facade over the {@link FourAryMaxHeap}. All mutations take the write lock; snapshots
- * take the read lock, so the visualiser always sees a consistent heap. Every mutation is appended to
- * a bounded operation log which the frontend displays (real operations, not simulated).
- */
 public class RestockPriorityScheduler {
-
     private static final int MAX_LOG = 200;
 
     private final FourAryMaxHeap<RestockTaskNode> heap = new FourAryMaxHeap<>();
@@ -38,7 +32,6 @@ public class RestockPriorityScheduler {
         this(Clock.systemUTC());
     }
 
-    /** Inserts a new task. O(log n). */
     public void insert(RestockTaskNode node) {
         lock.writeLock().lock();
         try {
@@ -49,7 +42,6 @@ public class RestockPriorityScheduler {
         }
     }
 
-    /** Applies a recalculated score (e.g. after a stock change). O(log n). Emergency overrides are kept. */
     public Optional<RestockTaskNodeView> recalculate(String taskId, double newComputed, PriorityBreakdown breakdown) {
         lock.writeLock().lock();
         try {
@@ -69,7 +61,6 @@ public class RestockPriorityScheduler {
         }
     }
 
-    /** Marks a task as an emergency with a manual priority override; uses increaseKey. O(log n). */
     public Optional<RestockTaskNodeView> markEmergency(String taskId, double overrideScore, String reason, String by) {
         lock.writeLock().lock();
         try {
@@ -93,7 +84,6 @@ public class RestockPriorityScheduler {
         }
     }
 
-    /** Removes and returns the highest-priority task. O(log n). */
     public Optional<RestockTaskNodeView> extractHighest() {
         lock.writeLock().lock();
         try {
@@ -108,7 +98,6 @@ public class RestockPriorityScheduler {
         }
     }
 
-    /** Removes a specific task (approved / rejected / fulfilled). O(log n). */
     public Optional<RestockTaskNodeView> remove(String taskId, String reason) {
         lock.writeLock().lock();
         try {
@@ -159,7 +148,6 @@ public class RestockPriorityScheduler {
         }
     }
 
-    /** Heap reconstruction from persisted open tasks (start-up recovery), O(n). */
     public void rebuild(Collection<RestockTaskNode> nodes) {
         lock.writeLock().lock();
         try {
@@ -173,7 +161,6 @@ public class RestockPriorityScheduler {
         }
     }
 
-    /** All tasks ordered by descending priority (does not modify the heap). */
     public List<RestockTaskNodeView> sorted() {
         lock.readLock().lock();
         try {

@@ -1,0 +1,10 @@
+SmartMed engine load test (in-memory ledger)
+events submitted        : 10000 (+400 duplicate resubmissions)
+workers / clients       : 16 / 64
+wall-clock              : 542 ms  (18450 events/s)
+success rate            : 100.00 %   (target >= 99.5 %)
+completed / failed      : 10000 / 0
+duplicates rejected     : 400
+avg / p95 / max latency : 280.2 / 481.0 / 489 ms  (target avg < 1000 ms)
+lock contentions        : 2430 of 10000 acquisitions
+stock conservation      : verified for 50 medicines, no negative stock

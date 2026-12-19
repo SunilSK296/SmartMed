@@ -1,0 +1,33 @@
+=========================================================================================================
+                      SmartMed Concurrency & Stock Engine (E1) - Mode Comparison Benchmark
+=========================================================================================================
+Machine: Windows 11 (amd64), 12 logical cores | Java: 21.0.13
+Workload: 1000 events across 25 medicines, 64 client threads, 2 ms simulated commit delay
+---------------------------------------------------------------------------------------------------------
+Mode                   | Workers | Batch | Throughput   | Avg (ms)   | p95 (ms)   | p99 (ms)   | Rejected | Queue Depth    
+---------------------------------------------------------------------------------------------------------
+LOCK_BASELINE          | 1       | 1     |    355.6 ev/s |  1399.67 ms |  2661.00 ms |  2775.00 ms | 0        | [0]
+SINGLE_WRITER (K=1)    | 1       | 1     |    354.5 ev/s |  1398.22 ms |  2674.00 ms |  2790.00 ms | 0        | [0]
+SINGLE_WRITER (K=16)   | 1       | 16    |   5139.5 ev/s |    90.00 ms |   175.00 ms |   182.00 ms | 0        | [0]
+LOCK_BASELINE          | 2       | 1     |    680.1 ev/s |   742.67 ms |  1393.00 ms |  1449.00 ms | 0        | [0,0]
+SINGLE_WRITER (K=1)    | 2       | 1     |    727.0 ev/s |   678.06 ms |  1259.00 ms |  1345.00 ms | 0        | [0,0]
+SINGLE_WRITER (K=16)   | 2       | 16    |   9844.2 ev/s |    44.60 ms |    85.00 ms |    91.00 ms | 0        | [0,0]
+LOCK_BASELINE          | 4       | 1     |   1359.9 ev/s |   368.97 ms |   698.00 ms |   723.00 ms | 0        | [0,0,0,0]
+SINGLE_WRITER (K=1)    | 4       | 1     |   1393.9 ev/s |   338.11 ms |   643.00 ms |   684.00 ms | 0        | [0,0,0,0]
+SINGLE_WRITER (K=16)   | 4       | 16    |  17513.5 ev/s |    26.54 ms |    50.00 ms |    53.00 ms | 0        | [0,0,0,0]
+LOCK_BASELINE          | 8       | 1     |   2334.2 ev/s |   207.54 ms |   398.00 ms |   413.00 ms | 0        | [0,0,0,0,...]
+SINGLE_WRITER (K=1)    | 8       | 1     |   1972.9 ev/s |   181.33 ms |   379.00 ms |   470.00 ms | 0        | [0,0,0,0,...]
+SINGLE_WRITER (K=16)   | 8       | 16    |  23228.0 ev/s |    13.98 ms |    27.00 ms |    32.00 ms | 0        | [0,0,0,0,...]
+---------------------------------------------------------------------------------------------------------
+
+Analysis & Key Findings:
+1. Clear Winner: SINGLE_WRITER with group commit (K=16) decisively outperforms all other modes across
+   every worker count. At N=8 workers, SINGLE_WRITER (K=16) achieves the highest throughput and lowest
+   per-event latency because draining batches of up to K items collapses 16 individual 2 ms transaction
+   commit delays into a single amortized 2 ms round-trip.
+2. Group Commit Impact: Comparing SINGLE_WRITER (K=1) to SINGLE_WRITER (K=16) demonstrates a dramatic
+   multi-fold throughput increase directly attributable to group commit batching under load.
+3. Lock-Free Single Writer: Compared to LOCK_BASELINE, SINGLE_WRITER eliminates fair ReentrantLock
+   synchronization and lock contention on the hot path entirely (reporting 0 lock acquisitions and 0
+   contentions), providing deterministic FIFO ordering per medicine through hash partitioning.
+=========================================================================================================

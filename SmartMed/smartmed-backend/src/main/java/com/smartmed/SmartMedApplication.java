@@ -10,7 +10,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 @EnableConfigurationProperties(AppProperties.class)
 public class SmartMedApplication {
-    public static void main(String[] args) {
-        SpringApplication.run(SmartMedApplication.class, args);
-    }
+	public static void main(String[] args) {
+		SpringApplication.run(SmartMedApplication.class, args);
+	}
 }

@@ -23,45 +23,39 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/purchase-orders")
 public class PurchaseOrderController {
-    private final PurchaseOrderService service;
+	private final PurchaseOrderService service;
 
-    public PurchaseOrderController(PurchaseOrderService service) {
-        this.service = service;
-    }
+	public PurchaseOrderController(PurchaseOrderService service) {
+		this.service = service;
+	}
 
-    @PostMapping
-    @PreAuthorize(Roles.INVENTORY)
-    public ResponseEntity<Dtos.PurchaseOrderDto> create(@Valid @RequestBody PurchaseOrderRequest r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(dto(service.create(r)));
-    }
+	@PostMapping
+	@PreAuthorize(Roles.INVENTORY)
+	public ResponseEntity<Dtos.PurchaseOrderDto> create(@Valid @RequestBody PurchaseOrderRequest r) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(dto(service.create(r)));
+	}
 
-    @GetMapping
-    @PreAuthorize(Roles.MANAGERS)
-    public PageResponse<PurchaseOrder> list(@RequestParam(required = false) String status,
-                                            @RequestParam(required = false) String supplierId,
-                                            @PageableDefault(size = 20, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(service.search(status, supplierId, pageable));
-    }
+	@GetMapping
+	@PreAuthorize(Roles.MANAGERS)
+	public PageResponse<PurchaseOrder> list(@RequestParam(required = false) String status,
+											@RequestParam(required = false) String supplierId,
+											@PageableDefault(size = 20, sort = "createdAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(service.search(status, supplierId, pageable));
+	}
 
-    @GetMapping("/{id}")
-    @PreAuthorize(Roles.MANAGERS)
-    public Dtos.PurchaseOrderDto get(@PathVariable String id) {
-        return dto(service.get(id));
-    }
+	@GetMapping("/{id}")
+	@PreAuthorize(Roles.MANAGERS)
+	public Dtos.PurchaseOrderDto get(@PathVariable String id) { return dto(service.get(id)); }
 
-    @PostMapping("/{id}/send")
-    @PreAuthorize(Roles.INVENTORY)
-    public Dtos.PurchaseOrderDto send(@PathVariable String id) {
-        return dto(service.send(id));
-    }
+	@PostMapping("/{id}/send")
+	@PreAuthorize(Roles.INVENTORY)
+	public Dtos.PurchaseOrderDto send(@PathVariable String id) { return dto(service.send(id)); }
 
-    @PostMapping("/{id}/cancel")
-    @PreAuthorize(Roles.INVENTORY)
-    public Dtos.PurchaseOrderDto cancel(@PathVariable String id) {
-        return dto(service.cancel(id));
-    }
+	@PostMapping("/{id}/cancel")
+	@PreAuthorize(Roles.INVENTORY)
+	public Dtos.PurchaseOrderDto cancel(@PathVariable String id) { return dto(service.cancel(id)); }
 
-    private static Dtos.PurchaseOrderDto dto(PurchaseOrderService.Detail d) {
-        return new Dtos.PurchaseOrderDto(d.order(), d.items());
-    }
+	private static Dtos.PurchaseOrderDto dto(PurchaseOrderService.Detail d) {
+		return new Dtos.PurchaseOrderDto(d.order(), d.items());
+	}
 }

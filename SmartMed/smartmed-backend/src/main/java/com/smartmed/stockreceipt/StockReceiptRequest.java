@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record StockReceiptRequest(@NotBlank String purchaseOrderId, @Size(max = 80) String idempotencyKey,
-                                  @NotEmpty @Valid List<Line> lines) {
-    public record Line(@NotBlank String medicineId, @NotBlank @Size(max = 60) String batchNumber, @Min(1) long quantity,
-                       @NotNull @Future LocalDate expiryDate) { }
+								  @NotEmpty @Valid List<Line> lines) {
+	public record Line(@NotBlank String medicineId, @NotBlank @Size(max = 60) String batchNumber, @Min(1) long quantity,
+					   @NotNull @Future LocalDate expiryDate) { }
 }

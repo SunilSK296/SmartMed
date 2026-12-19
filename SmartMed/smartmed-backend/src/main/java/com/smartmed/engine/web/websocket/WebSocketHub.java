@@ -16,58 +16,56 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 @Component
 public class WebSocketHub extends TextWebSocketHandler {
-    private static final Logger LOG = LoggerFactory.getLogger(WebSocketHub.class);
+	private static final Logger LOG = LoggerFactory.getLogger(WebSocketHub.class);
 
-    private final ObjectMapper mapper;
-    private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
+	private final ObjectMapper mapper;
+	private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
 
-    public WebSocketHub(ObjectMapper mapper) {
-        this.mapper = mapper;
-    }
+	public WebSocketHub(ObjectMapper mapper) {
+		this.mapper = mapper;
+	}
 
-    @Override
-    public void afterConnectionEstablished(WebSocketSession session) {
-        sessions.put(session.getId(), new ConcurrentWebSocketSessionDecorator(session, 5000, 256 * 1024));
-    }
+	@Override
+	public void afterConnectionEstablished(WebSocketSession session) {
+		sessions.put(session.getId(), new ConcurrentWebSocketSessionDecorator(session, 5000, 256 * 1024));
+	}
 
-    @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        sessions.remove(session.getId());
-    }
+	@Override
+	public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+		sessions.remove(session.getId());
+	}
 
-    @Override
-    public void handleTransportError(WebSocketSession session, Throwable exception) {
-        sessions.remove(session.getId());
-    }
+	@Override
+	public void handleTransportError(WebSocketSession session, Throwable exception) {
+		sessions.remove(session.getId());
+	}
 
-    public int connectedCount() {
-        return sessions.size();
-    }
+	public int connectedCount() { return sessions.size(); }
 
-    public void broadcast(String type, Object payload, Collection<String> roles) {
-        if (sessions.isEmpty()) {
-            return;
-        }
-        String json;
-        try {
-            json = mapper.writeValueAsString(Map.of("type", type, "payload", payload));
-        } catch (IOException e) {
-            LOG.warn("Cannot serialise websocket message {}: {}", type, e.getMessage());
-            return;
-        }
-        TextMessage msg = new TextMessage(json);
-        for (WebSocketSession s : sessions.values()) {
-            Object role = s.getAttributes().get("role");
-            if (roles != null && !roles.isEmpty() && (role == null || !roles.contains(role.toString()))) {
-                continue;
-            }
-            try {
-                if (s.isOpen()) {
-                    s.sendMessage(msg);
-                }
-            } catch (IOException | RuntimeException e) {
-                sessions.remove(s.getId());
-            }
-        }
-    }
+	public void broadcast(String type, Object payload, Collection<String> roles) {
+		if (sessions.isEmpty()) {
+			return;
+		}
+		String json;
+		try {
+			json = mapper.writeValueAsString(Map.of("type", type, "payload", payload));
+		} catch (IOException e) {
+			LOG.warn("Cannot serialise websocket message {}: {}", type, e.getMessage());
+			return;
+		}
+		TextMessage msg = new TextMessage(json);
+		for (WebSocketSession s : sessions.values()) {
+			Object role = s.getAttributes().get("role");
+			if (roles != null && !roles.isEmpty() && (role == null || !roles.contains(role.toString()))) {
+				continue;
+			}
+			try {
+				if (s.isOpen()) {
+					s.sendMessage(msg);
+				}
+			} catch (IOException | RuntimeException e) {
+				sessions.remove(s.getId());
+			}
+		}
+	}
 }

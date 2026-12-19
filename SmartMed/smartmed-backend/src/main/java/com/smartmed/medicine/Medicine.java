@@ -13,31 +13,31 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document("medicines")
 @CompoundIndex(name = "active_name", def = "{'active': 1, 'name': 1}")
 public class Medicine {
-    @Id
-    public String id;
-    @Indexed(unique = true)
-    public String code;
-    @Indexed
-    public String name;
-    public String genericName;
-    @Indexed
-    public String typeId;
-    public String form;
-    public String strength;
-    public String unit;
-    public long reorderLevel;
-    public long criticalLevel;
-    public Criticality criticality = Criticality.MEDIUM;
-    public double unitCost;
-    public long totalQuantity;
-    public double avgDailyConsumption;
-    public String preferredSupplierId;
-    public boolean active = true;
-    public boolean demo;
-    public List<String> appliedEventIds = new ArrayList<>();
-    public Instant createdAt;
-    public Instant updatedAt;
-    public String createdBy;
-    @Version
-    public Long version;
+	@Id
+	public String id;
+	@Indexed(unique = true)
+	public String code;
+	@Indexed
+	public String name;
+	public String genericName;
+	@Indexed
+	public String typeId;
+	public String form;
+	public String strength;
+	public String unit;
+	public long reorderLevel;
+	public long criticalLevel;
+	public Criticality criticality = Criticality.MEDIUM;
+	public double unitCost;
+	public long totalQuantity;
+	public double avgDailyConsumption;
+	public String preferredSupplierId;
+	public boolean active = true;
+	public boolean demo;
+	public List<String> appliedEventIds = new ArrayList<>();
+	public Instant createdAt;
+	public Instant updatedAt;
+	public String createdBy;
+	@Version
+	public Long version;
 }

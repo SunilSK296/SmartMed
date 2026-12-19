@@ -10,21 +10,21 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("users")
 public class User {
-    @Id
-    public String id;
-    @Indexed(unique = true)
-    public String username;
-    @Indexed(unique = true)
-    public String email;
-    public String fullName;
-    @JsonIgnore
-    public String passwordHash;
-    public Role role;
-    public String department;
-    public boolean active = true;
-    public boolean demo;
-    public Instant createdAt;
-    public Instant lastLoginAt;
-    @Version
-    public Long version;
+	@Id
+	public String id;
+	@Indexed(unique = true)
+	public String username;
+	@Indexed(unique = true)
+	public String email;
+	public String fullName;
+	@JsonIgnore
+	public String passwordHash;
+	public Role role;
+	public String department;
+	public boolean active = true;
+	public boolean demo;
+	public Instant createdAt;
+	public Instant lastLoginAt;
+	@Version
+	public Long version;
 }

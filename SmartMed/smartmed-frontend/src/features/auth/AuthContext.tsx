@@ -8,35 +8,35 @@ interface AuthState { user: User | null; loading: boolean; login: (u: string, p:
 const Ctx = createContext<AuthState | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+	const [user, setUser] = useState<User | null>(null)
+	const [loading, setLoading] = useState(true)
 
-  const clear = useCallback(() => { tokenStore.clear(); socket.disconnect(); setUser(null) }, [])
+	const clear = useCallback(() => { tokenStore.clear(); socket.disconnect(); setUser(null) }, [])
 
-  useEffect(() => {
-    setUnauthorizedHandler(clear)
-    if (!tokenStore.get()) { setLoading(false); return }
-    AuthApi.me().then((u) => { setUser(u); socket.connect() }).catch(clear).finally(() => setLoading(false))
-  }, [clear])
+	useEffect(() => {
+		setUnauthorizedHandler(clear)
+		if (!tokenStore.get()) { setLoading(false); return }
+		AuthApi.me().then((u) => { setUser(u); socket.connect() }).catch(clear).finally(() => setLoading(false))
+	}, [clear])
 
-  const login = useCallback(async (username: string, password: string) => {
-    const r = await AuthApi.login(username, password)
-    tokenStore.set(r.token)
-    setUser(r.user)
-    socket.connect()
-  }, [])
+	const login = useCallback(async (username: string, password: string) => {
+		const r = await AuthApi.login(username, password)
+		tokenStore.set(r.token)
+		setUser(r.user)
+		socket.connect()
+	}, [])
 
-  const logout = useCallback(async () => {
-    try { await AuthApi.logout() } catch {   }
-    clear()
-  }, [clear])
+	const logout = useCallback(async () => {
+		try { await AuthApi.logout() } catch {   }
+		clear()
+	}, [clear])
 
-  const value = useMemo<AuthState>(() => ({ user, loading, login, logout, setUser, hasRole: (...r) => !!user && r.includes(user.role) }), [user, loading, login, logout])
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+	const value = useMemo<AuthState>(() => ({ user, loading, login, logout, setUser, hasRole: (...r) => !!user && r.includes(user.role) }), [user, loading, login, logout])
+	return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
 export function useAuth(): AuthState {
-  const c = useContext(Ctx)
-  if (!c) throw new Error('useAuth must be used inside AuthProvider')
-  return c
+	const c = useContext(Ctx)
+	if (!c) throw new Error('useAuth must be used inside AuthProvider')
+	return c
 }

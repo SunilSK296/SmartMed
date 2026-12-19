@@ -12,32 +12,32 @@ import org.springframework.web.socket.server.HandshakeInterceptor;
 
 @Component
 public class JwtHandshakeInterceptor implements HandshakeInterceptor {
-    private final JwtService jwt;
+	private final JwtService jwt;
 
-    public JwtHandshakeInterceptor(JwtService jwt) {
-        this.jwt = jwt;
-    }
+	public JwtHandshakeInterceptor(JwtService jwt) {
+		this.jwt = jwt;
+	}
 
-    @Override
-    public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
-                                   Map<String, Object> attributes) {
-        if (request instanceof ServletServerHttpRequest r) {
-            String token = r.getServletRequest().getParameter("token");
-            if (token != null) {
-                var parsed = jwt.parse(token);
-                if (parsed.isPresent()) {
-                    attributes.put("role", parsed.get().user().role().name());
-                    attributes.put("userId", parsed.get().user().id());
-                    return true;
-                }
-            }
-        }
-        response.setStatusCode(HttpStatus.UNAUTHORIZED);
-        return false;
-    }
+	@Override
+	public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
+								   Map<String, Object> attributes) {
+		if (request instanceof ServletServerHttpRequest r) {
+			String token = r.getServletRequest().getParameter("token");
+			if (token != null) {
+				var parsed = jwt.parse(token);
+				if (parsed.isPresent()) {
+					attributes.put("role", parsed.get().user().role().name());
+					attributes.put("userId", parsed.get().user().id());
+					return true;
+				}
+			}
+		}
+		response.setStatusCode(HttpStatus.UNAUTHORIZED);
+		return false;
+	}
 
-    @Override
-    public void afterHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
-                               Exception exception) {
-    }
+	@Override
+	public void afterHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
+							   Exception exception) {
+	}
 }

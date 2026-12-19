@@ -34,58 +34,58 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/stock-events")
 public class StockEventController {
-    public record StockEventRequest(@NotNull StockEventType type, @NotBlank String medicineId, long quantity,
-                                    String department, String batchId, String batchNumber, String supplierId,
-                                    LocalDate expiryDate, @Size(max = 200) String reason, @Size(max = 120) String eventId,
-                                    Instant occurredAt) { }
+	public record StockEventRequest(@NotNull StockEventType type, @NotBlank String medicineId, long quantity,
+									String department, String batchId, String batchNumber, String supplierId,
+									LocalDate expiryDate, @Size(max = 200) String reason, @Size(max = 120) String eventId,
+									Instant occurredAt) { }
 
-    private final StockEventService service;
+	private final StockEventService service;
 
-    public StockEventController(StockEventService service) {
-        this.service = service;
-    }
+	public StockEventController(StockEventService service) {
+		this.service = service;
+	}
 
-    @PostMapping
-    @PreAuthorize(Roles.ANY)
-    public ResponseEntity<?> submit(@Valid @RequestBody StockEventRequest r,
-                                    @RequestParam(defaultValue = "true") boolean wait) {
-        AuthUser u = CurrentUser.require();
-        boolean allowed = r.type() == StockEventType.CONSUMPTION ? u.role() == Role.PHARMACY_STAFF
-                : u.role() == Role.INVENTORY_MANAGER;
-        if (!allowed) {
-            throw ApiException.forbidden("Role " + u.role() + " may not submit " + r.type() + " events");
-        }
-        String id = r.eventId() == null || r.eventId().isBlank() ? "evt-" + UUID.randomUUID() : r.eventId().trim();
-        StockEvent ev = StockEvent.builder(id, r.type(), r.medicineId(), r.quantity()).department(r.department())
-                .batchId(r.batchId()).batchNumber(r.batchNumber()).supplierId(r.supplierId()).expiryDate(r.expiryDate())
-                .reason(r.reason()).occurredAt(r.occurredAt()).user(u.id(), u.username()).build();
-        StockEventService.Outcome o = service.submit(ev, wait);
-        StockEventService.throwIfFailed(o.result());
-        if (o.finished()) {
-            return ResponseEntity.status(o.submit() == com.smartmed.engine.os.worker.SubmitOutcome.DUPLICATE
-                    ? HttpStatus.OK : HttpStatus.CREATED).body(StockEventService.resultOf(service.get(id)));
-        }
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(new Dtos.EventAccepted(id, String.valueOf(o.status()),
-                "Event queued - poll GET /api/v1/stock-events/" + id));
-    }
+	@PostMapping
+	@PreAuthorize(Roles.ANY)
+	public ResponseEntity<?> submit(@Valid @RequestBody StockEventRequest r,
+									@RequestParam(defaultValue = "true") boolean wait) {
+		AuthUser u = CurrentUser.require();
+		boolean allowed = r.type() == StockEventType.CONSUMPTION ? u.role() == Role.PHARMACY_STAFF
+				: u.role() == Role.INVENTORY_MANAGER;
+		if (!allowed) {
+			throw ApiException.forbidden("Role " + u.role() + " may not submit " + r.type() + " events");
+		}
+		String id = r.eventId() == null || r.eventId().isBlank() ? "evt-" + UUID.randomUUID() : r.eventId().trim();
+		StockEvent ev = StockEvent.builder(id, r.type(), r.medicineId(), r.quantity()).department(r.department())
+				.batchId(r.batchId()).batchNumber(r.batchNumber()).supplierId(r.supplierId()).expiryDate(r.expiryDate())
+				.reason(r.reason()).occurredAt(r.occurredAt()).user(u.id(), u.username()).build();
+		StockEventService.Outcome o = service.submit(ev, wait);
+		StockEventService.throwIfFailed(o.result());
+		if (o.finished()) {
+			return ResponseEntity.status(o.submit() == com.smartmed.engine.os.worker.SubmitOutcome.DUPLICATE
+					? HttpStatus.OK : HttpStatus.CREATED).body(StockEventService.resultOf(service.get(id)));
+		}
+		return ResponseEntity.status(HttpStatus.ACCEPTED).body(new Dtos.EventAccepted(id, String.valueOf(o.status()),
+				"Event queued - poll GET /api/v1/stock-events/" + id));
+	}
 
-    @GetMapping
-    @PreAuthorize(Roles.MANAGERS)
-    public PageResponse<StockEventRecord> list(@RequestParam(required = false) String status,
-                                               @RequestParam(required = false) String type,
-                                               @RequestParam(required = false) String medicineId,
-                                               @PageableDefault(size = 20, sort = "submittedAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(service.list(status, type, medicineId, pageable));
-    }
+	@GetMapping
+	@PreAuthorize(Roles.MANAGERS)
+	public PageResponse<StockEventRecord> list(@RequestParam(required = false) String status,
+											   @RequestParam(required = false) String type,
+											   @RequestParam(required = false) String medicineId,
+											   @PageableDefault(size = 20, sort = "submittedAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(service.list(status, type, medicineId, pageable));
+	}
 
-    @GetMapping("/{eventId}")
-    @PreAuthorize(Roles.ANY)
-    public StockEventRecord get(@PathVariable String eventId) {
-        StockEventRecord r = service.get(eventId);
-        AuthUser u = CurrentUser.require();
-        if (u.role() == Role.PHARMACY_STAFF && !u.id().equals(r.userId)) {
-            throw ApiException.forbidden("Not your event");
-        }
-        return r;
-    }
+	@GetMapping("/{eventId}")
+	@PreAuthorize(Roles.ANY)
+	public StockEventRecord get(@PathVariable String eventId) {
+		StockEventRecord r = service.get(eventId);
+		AuthUser u = CurrentUser.require();
+		if (u.role() == Role.PHARMACY_STAFF && !u.id().equals(r.userId)) {
+			throw ApiException.forbidden("Not your event");
+		}
+		return r;
+	}
 }

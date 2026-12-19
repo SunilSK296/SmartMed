@@ -1,5 +1,5 @@
 export const fmtNumber = (n: number | undefined | null, digits = 0) =>
-  n === undefined || n === null || Number.isNaN(n) ? '-' : n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits })
+	n === undefined || n === null || Number.isNaN(n) ? '-' : n.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits })
 
 export const fmtDate = (iso?: string) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' }) : '-')
 

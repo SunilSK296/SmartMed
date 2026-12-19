@@ -16,25 +16,23 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/users/me")
 @PreAuthorize("isAuthenticated()")
 public class UserController {
-    private final UserService users;
+	private final UserService users;
 
-    public UserController(UserService users) {
-        this.users = users;
-    }
+	public UserController(UserService users) {
+		this.users = users;
+	}
 
-    @GetMapping
-    public Dtos.UserDto get() {
-        return Dtos.UserDto.from(users.me());
-    }
+	@GetMapping
+	public Dtos.UserDto get() { return Dtos.UserDto.from(users.me()); }
 
-    @PutMapping
-    public Dtos.UserDto update(@Valid @RequestBody UserService.ProfileRequest r) {
-        return Dtos.UserDto.from(users.updateProfile(r));
-    }
+	@PutMapping
+	public Dtos.UserDto update(@Valid @RequestBody UserService.ProfileRequest r) {
+		return Dtos.UserDto.from(users.updateProfile(r));
+	}
 
-    @PostMapping("/password")
-    public ResponseEntity<Void> changePassword(@Valid @RequestBody UserService.PasswordRequest r) {
-        users.changePassword(r);
-        return ResponseEntity.noContent().build();
-    }
+	@PostMapping("/password")
+	public ResponseEntity<Void> changePassword(@Valid @RequestBody UserService.PasswordRequest r) {
+		users.changePassword(r);
+		return ResponseEntity.noContent().build();
+	}
 }

@@ -23,35 +23,33 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/suppliers")
 public class SupplierController {
-    private final SupplierService service;
+	private final SupplierService service;
 
-    public SupplierController(SupplierService service) {
-        this.service = service;
-    }
+	public SupplierController(SupplierService service) {
+		this.service = service;
+	}
 
-    @GetMapping
-    @PreAuthorize(Roles.MANAGERS)
-    public PageResponse<Supplier> list(@RequestParam(required = false) String q,
-                                       @RequestParam(required = false) Boolean active,
-                                       @PageableDefault(size = 20, sort = "name") Pageable pageable) {
-        return PageResponse.of(service.search(q, active, pageable));
-    }
+	@GetMapping
+	@PreAuthorize(Roles.MANAGERS)
+	public PageResponse<Supplier> list(@RequestParam(required = false) String q,
+									   @RequestParam(required = false) Boolean active,
+									   @PageableDefault(size = 20, sort = "name") Pageable pageable) {
+		return PageResponse.of(service.search(q, active, pageable));
+	}
 
-    @GetMapping("/{id}")
-    @PreAuthorize(Roles.MANAGERS)
-    public Supplier get(@PathVariable String id) {
-        return service.get(id);
-    }
+	@GetMapping("/{id}")
+	@PreAuthorize(Roles.MANAGERS)
+	public Supplier get(@PathVariable String id) { return service.get(id); }
 
-    @PostMapping
-    @PreAuthorize(Roles.INVENTORY)
-    public ResponseEntity<Supplier> create(@Valid @RequestBody SupplierRequest r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(r));
-    }
+	@PostMapping
+	@PreAuthorize(Roles.INVENTORY)
+	public ResponseEntity<Supplier> create(@Valid @RequestBody SupplierRequest r) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(service.create(r));
+	}
 
-    @PutMapping("/{id}")
-    @PreAuthorize(Roles.INVENTORY)
-    public Supplier update(@PathVariable String id, @Valid @RequestBody SupplierRequest r) {
-        return service.update(id, r);
-    }
+	@PutMapping("/{id}")
+	@PreAuthorize(Roles.INVENTORY)
+	public Supplier update(@PathVariable String id, @Valid @RequestBody SupplierRequest r) {
+		return service.update(id, r);
+	}
 }

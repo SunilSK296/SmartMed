@@ -10,15 +10,15 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SequenceService {
-    private final MongoTemplate mongo;
+	private final MongoTemplate mongo;
 
-    public SequenceService(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
+	public SequenceService(MongoTemplate mongo) {
+		this.mongo = mongo;
+	}
 
-    public long next(String name) {
-        Counter c = mongo.findAndModify(Query.query(Criteria.where("_id").is(name)), new Update().inc("seq", 1),
-                FindAndModifyOptions.options().upsert(true).returnNew(true), Counter.class);
-        return c == null ? 1 : c.seq;
-    }
+	public long next(String name) {
+		Counter c = mongo.findAndModify(Query.query(Criteria.where("_id").is(name)), new Update().inc("seq", 1),
+				FindAndModifyOptions.options().upsert(true).returnNew(true), Counter.class);
+		return c == null ? 1 : c.seq;
+	}
 }

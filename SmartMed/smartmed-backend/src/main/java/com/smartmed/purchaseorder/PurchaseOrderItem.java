@@ -9,15 +9,15 @@ import org.springframework.data.mongodb.core.mapping.Document;
 @Document("purchase_order_items")
 @CompoundIndex(name = "uq_po_medicine", def = "{'purchaseOrderId': 1, 'medicineId': 1}", unique = true)
 public class PurchaseOrderItem {
-    @Id
-    public String id;
-    @Indexed
-    public String purchaseOrderId;
-    public String medicineId;
-    public String medicineName;
-    public long quantityOrdered;
-    public long quantityReceived;
-    public double unitCost;
-    @Version
-    public Long version;
+	@Id
+	public String id;
+	@Indexed
+	public String purchaseOrderId;
+	public String medicineId;
+	public String medicineName;
+	public long quantityOrdered;
+	public long quantityReceived;
+	public double unitCost;
+	@Version
+	public Long version;
 }

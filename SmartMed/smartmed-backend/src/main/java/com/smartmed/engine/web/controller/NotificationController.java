@@ -20,33 +20,33 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/notifications")
 @PreAuthorize(Roles.ANY)
 public class NotificationController {
-    private final NotificationService service;
+	private final NotificationService service;
 
-    public NotificationController(NotificationService service) {
-        this.service = service;
-    }
+	public NotificationController(NotificationService service) {
+		this.service = service;
+	}
 
-    @GetMapping
-    public List<NotificationDoc> list(@RequestParam(defaultValue = "50") int limit) {
-        return service.listFor(CurrentUser.require().role(), Math.min(Math.max(limit, 1), 200));
-    }
+	@GetMapping
+	public List<NotificationDoc> list(@RequestParam(defaultValue = "50") int limit) {
+		return service.listFor(CurrentUser.require().role(), Math.min(Math.max(limit, 1), 200));
+	}
 
-    @GetMapping("/unread-count")
-    public Map<String, Long> unread() {
-        AuthUser u = CurrentUser.require();
-        return Map.of("unread", service.unreadCount(u.role(), u.id()));
-    }
+	@GetMapping("/unread-count")
+	public Map<String, Long> unread() {
+		AuthUser u = CurrentUser.require();
+		return Map.of("unread", service.unreadCount(u.role(), u.id()));
+	}
 
-    @PostMapping("/{id}/read")
-    public ResponseEntity<Void> read(@PathVariable String id) {
-        service.markRead(id, CurrentUser.require().id());
-        return ResponseEntity.noContent().build();
-    }
+	@PostMapping("/{id}/read")
+	public ResponseEntity<Void> read(@PathVariable String id) {
+		service.markRead(id, CurrentUser.require().id());
+		return ResponseEntity.noContent().build();
+	}
 
-    @PostMapping("/read-all")
-    public ResponseEntity<Void> readAll() {
-        AuthUser u = CurrentUser.require();
-        service.markAllRead(u.role(), u.id());
-        return ResponseEntity.noContent().build();
-    }
+	@PostMapping("/read-all")
+	public ResponseEntity<Void> readAll() {
+		AuthUser u = CurrentUser.require();
+		service.markAllRead(u.role(), u.id());
+		return ResponseEntity.noContent().build();
+	}
 }

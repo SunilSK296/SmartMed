@@ -27,52 +27,50 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/restock/tasks")
 public class RestockController {
-    private final RestockService service;
+	private final RestockService service;
 
-    public RestockController(RestockService service) {
-        this.service = service;
-    }
+	public RestockController(RestockService service) {
+		this.service = service;
+	}
 
-    @GetMapping
-    @PreAuthorize(Roles.MANAGERS)
-    public PageResponse<ReorderTask> list(@RequestParam(required = false) TaskStatus status,
-                                          @PageableDefault(size = 20, sort = "priorityScore", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
-        Page<ReorderTask> p = service.list(status, pageable);
-        return PageResponse.of(p);
-    }
+	@GetMapping
+	@PreAuthorize(Roles.MANAGERS)
+	public PageResponse<ReorderTask> list(@RequestParam(required = false) TaskStatus status,
+										  @PageableDefault(size = 20, sort = "priorityScore", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
+		Page<ReorderTask> p = service.list(status, pageable);
+		return PageResponse.of(p);
+	}
 
-    @GetMapping("/priority")
-    @PreAuthorize(Roles.MANAGERS)
-    public List<Dtos.TaskView> priority() {
-        List<Dtos.TaskView> out = new ArrayList<>();
-        int rank = 1;
-        for (ReorderTask t : service.priorityQueue()) {
-            out.add(new Dtos.TaskView(rank++, t));
-        }
-        return out;
-    }
+	@GetMapping("/priority")
+	@PreAuthorize(Roles.MANAGERS)
+	public List<Dtos.TaskView> priority() {
+		List<Dtos.TaskView> out = new ArrayList<>();
+		int rank = 1;
+		for (ReorderTask t : service.priorityQueue()) {
+			out.add(new Dtos.TaskView(rank++, t));
+		}
+		return out;
+	}
 
-    @GetMapping("/{id}")
-    @PreAuthorize(Roles.MANAGERS)
-    public ReorderTask get(@PathVariable String id) {
-        return service.get(id);
-    }
+	@GetMapping("/{id}")
+	@PreAuthorize(Roles.MANAGERS)
+	public ReorderTask get(@PathVariable String id) { return service.get(id); }
 
-    @PostMapping("/emergency")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public ResponseEntity<ReorderTask> emergency(@Valid @RequestBody RestockService.EmergencyRequest r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.emergency(r, CurrentUser.require()));
-    }
+	@PostMapping("/emergency")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public ResponseEntity<ReorderTask> emergency(@Valid @RequestBody RestockService.EmergencyRequest r) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(service.emergency(r, CurrentUser.require()));
+	}
 
-    @PostMapping("/{id}/approve")
-    @PreAuthorize(Roles.INVENTORY)
-    public ReorderTask approve(@PathVariable String id, @Valid @RequestBody(required = false) RestockService.DecisionRequest r) {
-        return service.approve(id, r == null ? null : r.note(), CurrentUser.require());
-    }
+	@PostMapping("/{id}/approve")
+	@PreAuthorize(Roles.INVENTORY)
+	public ReorderTask approve(@PathVariable String id, @Valid @RequestBody(required = false) RestockService.DecisionRequest r) {
+		return service.approve(id, r == null ? null : r.note(), CurrentUser.require());
+	}
 
-    @PostMapping("/{id}/reject")
-    @PreAuthorize(Roles.INVENTORY)
-    public ReorderTask reject(@PathVariable String id, @Valid @RequestBody RestockService.DecisionRequest r) {
-        return service.reject(id, r.note(), CurrentUser.require());
-    }
+	@PostMapping("/{id}/reject")
+	@PreAuthorize(Roles.INVENTORY)
+	public ReorderTask reject(@PathVariable String id, @Valid @RequestBody RestockService.DecisionRequest r) {
+		return service.reject(id, r.note(), CurrentUser.require());
+	}
 }

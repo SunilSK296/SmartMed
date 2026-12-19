@@ -17,30 +17,28 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
-    private final AuthService auth;
-    private final UserService users;
+	private final AuthService auth;
+	private final UserService users;
 
-    public AuthController(AuthService auth, UserService users) {
-        this.auth = auth;
-        this.users = users;
-    }
+	public AuthController(AuthService auth, UserService users) {
+		this.auth = auth;
+		this.users = users;
+	}
 
-    @PostMapping("/login")
-    public Dtos.LoginResponse login(@Valid @RequestBody LoginRequest r) {
-        AuthService.LoginResult res = auth.login(r.username().trim(), r.password());
-        return new Dtos.LoginResponse(res.token(), "Bearer", res.expiresAt(), Dtos.UserDto.from(res.user()));
-    }
+	@PostMapping("/login")
+	public Dtos.LoginResponse login(@Valid @RequestBody LoginRequest r) {
+		AuthService.LoginResult res = auth.login(r.username().trim(), r.password());
+		return new Dtos.LoginResponse(res.token(), "Bearer", res.expiresAt(), Dtos.UserDto.from(res.user()));
+	}
 
-    @PostMapping("/logout")
-    @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String header) {
-        auth.logout(header != null && header.startsWith("Bearer ") ? header.substring(7) : null);
-        return ResponseEntity.noContent().build();
-    }
+	@PostMapping("/logout")
+	@PreAuthorize("isAuthenticated()")
+	public ResponseEntity<Void> logout(@RequestHeader(value = "Authorization", required = false) String header) {
+		auth.logout(header != null && header.startsWith("Bearer ") ? header.substring(7) : null);
+		return ResponseEntity.noContent().build();
+	}
 
-    @GetMapping("/me")
-    @PreAuthorize("isAuthenticated()")
-    public Dtos.UserDto me() {
-        return Dtos.UserDto.from(users.me());
-    }
+	@GetMapping("/me")
+	@PreAuthorize("isAuthenticated()")
+	public Dtos.UserDto me() { return Dtos.UserDto.from(users.me()); }
 }

@@ -24,58 +24,52 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/engines")
 @PreAuthorize(Roles.MANAGERS)
 public class EngineController {
-    private final EngineStatusService status;
-    private final StockEngine engine;
-    private final RestockPriorityScheduler scheduler;
-    private final RestockService restock;
-    private final DemoScenarioService demo;
+	private final EngineStatusService status;
+	private final StockEngine engine;
+	private final RestockPriorityScheduler scheduler;
+	private final RestockService restock;
+	private final DemoScenarioService demo;
 
-    public EngineController(EngineStatusService status, StockEngine engine, RestockPriorityScheduler scheduler,
-                            RestockService restock, DemoScenarioService demo) {
-        this.status = status;
-        this.engine = engine;
-        this.scheduler = scheduler;
-        this.restock = restock;
-        this.demo = demo;
-    }
+	public EngineController(EngineStatusService status, StockEngine engine, RestockPriorityScheduler scheduler,
+							RestockService restock, DemoScenarioService demo) {
+		this.status = status;
+		this.engine = engine;
+		this.scheduler = scheduler;
+		this.restock = restock;
+		this.demo = demo;
+	}
 
-    @GetMapping("/status")
-    public Map<String, Object> status() {
-        return status.status();
-    }
+	@GetMapping("/status")
+	public Map<String, Object> status() { return status.status(); }
 
-    @GetMapping("/os/metrics")
-    public OsMetrics osMetrics() {
-        return engine.metrics();
-    }
+	@GetMapping("/os/metrics")
+	public OsMetrics osMetrics() { return engine.metrics(); }
 
-    @GetMapping("/daa/heap")
-    public HeapSnapshot heap() {
-        return scheduler.snapshot();
-    }
+	@GetMapping("/daa/heap")
+	public HeapSnapshot heap() { return scheduler.snapshot(); }
 
-    @GetMapping("/daa/tasks")
-    public List<Dtos.TaskView> tasks() {
-        List<Dtos.TaskView> out = new ArrayList<>();
-        int rank = 1;
-        for (var t : restock.priorityQueue()) {
-            out.add(new Dtos.TaskView(rank++, t));
-        }
-        return out;
-    }
+	@GetMapping("/daa/tasks")
+	public List<Dtos.TaskView> tasks() {
+		List<Dtos.TaskView> out = new ArrayList<>();
+		int rank = 1;
+		for (var t : restock.priorityQueue()) {
+			out.add(new Dtos.TaskView(rank++, t));
+		}
+		return out;
+	}
 
-    @PostMapping("/daa/recalculate")
-    public Map<String, Object> recalculate() {
-        return Map.of("recalculatedTasks", restock.recalculateAllOpen(), "validHeap", scheduler.snapshot().validHeap());
-    }
+	@PostMapping("/daa/recalculate")
+	public Map<String, Object> recalculate() {
+		return Map.of("recalculatedTasks", restock.recalculateAllOpen(), "validHeap", scheduler.snapshot().validHeap());
+	}
 
-    @PostMapping("/daa/rebuild")
-    public Map<String, Object> rebuild() {
-        return Map.of("rebuiltFromPersistedTasks", restock.rebuildHeap());
-    }
+	@PostMapping("/daa/rebuild")
+	public Map<String, Object> rebuild() {
+		return Map.of("rebuiltFromPersistedTasks", restock.rebuildHeap());
+	}
 
-    @PostMapping("/os/demo/{scenario}")
-    public DemoScenarioService.Report demo(@PathVariable String scenario) {
-        return demo.run(scenario, CurrentUser.require());
-    }
+	@PostMapping("/os/demo/{scenario}")
+	public DemoScenarioService.Report demo(@PathVariable String scenario) {
+		return demo.run(scenario, CurrentUser.require());
+	}
 }

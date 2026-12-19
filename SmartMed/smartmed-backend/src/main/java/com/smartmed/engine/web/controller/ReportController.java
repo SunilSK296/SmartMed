@@ -17,39 +17,39 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/reports")
 public class ReportController {
-    private final ReportService reports;
+	private final ReportService reports;
 
-    public ReportController(ReportService reports) {
-        this.reports = reports;
-    }
+	public ReportController(ReportService reports) {
+		this.reports = reports;
+	}
 
-    @GetMapping("/consumption")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public ResponseEntity<?> consumption(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-                                         @RequestParam(defaultValue = "json") String format) {
-        ReportService.ConsumptionReport r = reports.consumption(from, to);
-        return switch (format.toLowerCase()) {
-            case "csv" -> file(reports.consumptionCsv(r), "consumption-report.csv", "text/csv");
-            case "pdf" -> file(reports.consumptionPdf(r), "consumption-report.pdf", MediaType.APPLICATION_PDF_VALUE);
-            default -> ResponseEntity.ok(r);
-        };
-    }
+	@GetMapping("/consumption")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public ResponseEntity<?> consumption(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+										 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+										 @RequestParam(defaultValue = "json") String format) {
+		ReportService.ConsumptionReport r = reports.consumption(from, to);
+		return switch (format.toLowerCase()) {
+			case "csv" -> file(reports.consumptionCsv(r), "consumption-report.csv", "text/csv");
+			case "pdf" -> file(reports.consumptionPdf(r), "consumption-report.pdf", MediaType.APPLICATION_PDF_VALUE);
+			default -> ResponseEntity.ok(r);
+		};
+	}
 
-    @GetMapping("/stock")
-    @PreAuthorize(Roles.MANAGERS)
-    public ResponseEntity<?> stock(@RequestParam(defaultValue = "json") String format) {
-        ReportService.StockReport r = reports.stock();
-        return switch (format.toLowerCase()) {
-            case "csv" -> file(reports.stockCsv(r), "stock-report.csv", "text/csv");
-            case "pdf" -> file(reports.stockPdf(r), "stock-report.pdf", MediaType.APPLICATION_PDF_VALUE);
-            default -> ResponseEntity.ok(r);
-        };
-    }
+	@GetMapping("/stock")
+	@PreAuthorize(Roles.MANAGERS)
+	public ResponseEntity<?> stock(@RequestParam(defaultValue = "json") String format) {
+		ReportService.StockReport r = reports.stock();
+		return switch (format.toLowerCase()) {
+			case "csv" -> file(reports.stockCsv(r), "stock-report.csv", "text/csv");
+			case "pdf" -> file(reports.stockPdf(r), "stock-report.pdf", MediaType.APPLICATION_PDF_VALUE);
+			default -> ResponseEntity.ok(r);
+		};
+	}
 
-    private static ResponseEntity<byte[]> file(byte[] data, String name, String type) {
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
-                .contentType(MediaType.parseMediaType(type)).body(data);
-    }
+	private static ResponseEntity<byte[]> file(byte[] data, String name, String type) {
+		return ResponseEntity.ok()
+				.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(name).build().toString())
+				.contentType(MediaType.parseMediaType(type)).body(data);
+	}
 }

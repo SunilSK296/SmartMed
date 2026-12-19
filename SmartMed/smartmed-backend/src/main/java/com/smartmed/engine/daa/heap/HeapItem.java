@@ -1,11 +1,11 @@
 package com.smartmed.engine.daa.heap;
 
 public interface HeapItem {
-    String getId();
+	String getId();
 
-    double getPriority();
+	double getPriority();
 
-    void setPriority(double priority);
+	void setPriority(double priority);
 
-    long getCreatedAtMillis();
+	long getCreatedAtMillis();
 }

@@ -7,20 +7,16 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class MongoUnitOfWork implements UnitOfWork {
-    private final TransactionalExecutor executor;
+	private final TransactionalExecutor executor;
 
-    public MongoUnitOfWork(TransactionalExecutor executor) {
-        this.executor = executor;
-    }
+	public MongoUnitOfWork(TransactionalExecutor executor) {
+		this.executor = executor;
+	}
 
-    @Override
-    public <T> T inTransaction(Supplier<T> work) {
-        return executor.execute(work);
-    }
+	@Override
+	public <T> T inTransaction(Supplier<T> work) { return executor.execute(work); }
 
-    @Override
-    public boolean isTransactional() {
-        return executor.enabled();
-    }
+	@Override
+	public boolean isTransactional() { return executor.enabled(); }
 }
 

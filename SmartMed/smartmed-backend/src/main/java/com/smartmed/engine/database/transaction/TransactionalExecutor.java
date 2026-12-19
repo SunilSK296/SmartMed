@@ -8,21 +8,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 public class TransactionalExecutor {
-    private final TransactionTemplate template;
+	private final TransactionTemplate template;
 
-    public TransactionalExecutor(ObjectProvider<MongoTransactionManager> manager) {
-        MongoTransactionManager m = manager.getIfAvailable();
-        this.template = m == null ? null : new TransactionTemplate(m);
-    }
+	public TransactionalExecutor(ObjectProvider<MongoTransactionManager> manager) {
+		MongoTransactionManager m = manager.getIfAvailable();
+		this.template = m == null ? null : new TransactionTemplate(m);
+	}
 
-    public boolean enabled() {
-        return template != null;
-    }
+	public boolean enabled() { return template != null; }
 
-    public <T> T execute(Supplier<T> work) {
-        if (template == null) {
-            return work.get();
-        }
-        return template.execute(status -> work.get());
-    }
+	public <T> T execute(Supplier<T> work) {
+		if (template == null) {
+			return work.get();
+		}
+		return template.execute(status -> work.get());
+	}
 }

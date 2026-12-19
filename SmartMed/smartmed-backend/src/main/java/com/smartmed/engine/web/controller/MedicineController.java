@@ -31,76 +31,72 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 public class MedicineController {
-    private final MedicineService service;
-    private final DtoMapper mapper;
+	private final MedicineService service;
+	private final DtoMapper mapper;
 
-    public MedicineController(MedicineService service, DtoMapper mapper) {
-        this.service = service;
-        this.mapper = mapper;
-    }
+	public MedicineController(MedicineService service, DtoMapper mapper) {
+		this.service = service;
+		this.mapper = mapper;
+	}
 
-    @GetMapping("/medicines")
-    @PreAuthorize(Roles.ANY)
-    public PageResponse<Dtos.MedicineDto> search(@RequestParam(required = false) String q,
-                                                 @RequestParam(required = false) String typeId,
-                                                 @RequestParam(required = false) Criticality criticality,
-                                                 @RequestParam(required = false) String stockStatus,
-                                                 @RequestParam(required = false) Boolean active,
-                                                 @PageableDefault(size = 20, sort = "name") Pageable pageable) {
-        Page<Medicine> page = service.search(q, typeId, criticality, stockStatus, active, pageable);
-        return new PageResponse<>(mapper.medicines(page.getContent()), page.getNumber(), page.getSize(),
-                page.getTotalElements(), page.getTotalPages());
-    }
+	@GetMapping("/medicines")
+	@PreAuthorize(Roles.ANY)
+	public PageResponse<Dtos.MedicineDto> search(@RequestParam(required = false) String q,
+												 @RequestParam(required = false) String typeId,
+												 @RequestParam(required = false) Criticality criticality,
+												 @RequestParam(required = false) String stockStatus,
+												 @RequestParam(required = false) Boolean active,
+												 @PageableDefault(size = 20, sort = "name") Pageable pageable) {
+		Page<Medicine> page = service.search(q, typeId, criticality, stockStatus, active, pageable);
+		return new PageResponse<>(mapper.medicines(page.getContent()), page.getNumber(), page.getSize(),
+				page.getTotalElements(), page.getTotalPages());
+	}
 
-    @GetMapping("/medicines/{id}")
-    @PreAuthorize(Roles.ANY)
-    public Dtos.MedicineDto get(@PathVariable String id) {
-        return mapper.medicine(service.get(id));
-    }
+	@GetMapping("/medicines/{id}")
+	@PreAuthorize(Roles.ANY)
+	public Dtos.MedicineDto get(@PathVariable String id) { return mapper.medicine(service.get(id)); }
 
-    @PostMapping("/medicines")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public ResponseEntity<Dtos.MedicineDto> create(@Valid @RequestBody MedicineRequest r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.medicine(service.create(r)));
-    }
+	@PostMapping("/medicines")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public ResponseEntity<Dtos.MedicineDto> create(@Valid @RequestBody MedicineRequest r) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(mapper.medicine(service.create(r)));
+	}
 
-    @PutMapping("/medicines/{id}")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public Dtos.MedicineDto update(@PathVariable String id, @Valid @RequestBody MedicineRequest r) {
-        return mapper.medicine(service.update(id, r));
-    }
+	@PutMapping("/medicines/{id}")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public Dtos.MedicineDto update(@PathVariable String id, @Valid @RequestBody MedicineRequest r) {
+		return mapper.medicine(service.update(id, r));
+	}
 
-    @DeleteMapping("/medicines/{id}")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public ResponseEntity<?> delete(@PathVariable String id) {
-        boolean deleted = service.delete(id);
-        return deleted ? ResponseEntity.noContent().build()
-                : ResponseEntity.ok(java.util.Map.of("deactivated", true,
-                "message", "Medicine has history and was deactivated instead of deleted"));
-    }
+	@DeleteMapping("/medicines/{id}")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public ResponseEntity<?> delete(@PathVariable String id) {
+		boolean deleted = service.delete(id);
+		return deleted ? ResponseEntity.noContent().build()
+				: ResponseEntity.ok(java.util.Map.of("deactivated", true,
+				"message", "Medicine has history and was deactivated instead of deleted"));
+	}
 
-    @GetMapping("/medicine-types")
-    @PreAuthorize(Roles.ANY)
-    public List<MedicineType> types() {
-        return service.listTypes();
-    }
+	@GetMapping("/medicine-types")
+	@PreAuthorize(Roles.ANY)
+	public List<MedicineType> types() { return service.listTypes(); }
 
-    @PostMapping("/medicine-types")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public ResponseEntity<MedicineType> createType(@Valid @RequestBody MedicineTypeRequest r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createType(r));
-    }
+	@PostMapping("/medicine-types")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public ResponseEntity<MedicineType> createType(@Valid @RequestBody MedicineTypeRequest r) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(service.createType(r));
+	}
 
-    @PutMapping("/medicine-types/{id}")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public MedicineType updateType(@PathVariable String id, @Valid @RequestBody MedicineTypeRequest r) {
-        return service.updateType(id, r);
-    }
+	@PutMapping("/medicine-types/{id}")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public MedicineType updateType(@PathVariable String id, @Valid @RequestBody MedicineTypeRequest r) {
+		return service.updateType(id, r);
+	}
 
-    @DeleteMapping("/medicine-types/{id}")
-    @PreAuthorize(Roles.PHARMACY_MGR)
-    public ResponseEntity<Void> deleteType(@PathVariable String id) {
-        service.deleteType(id);
-        return ResponseEntity.noContent().build();
-    }
+	@DeleteMapping("/medicine-types/{id}")
+	@PreAuthorize(Roles.PHARMACY_MGR)
+	public ResponseEntity<Void> deleteType(@PathVariable String id) {
+		service.deleteType(id);
+		return ResponseEntity.noContent().build();
+	}
 }

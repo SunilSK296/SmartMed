@@ -18,22 +18,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/audit-logs")
 public class AuditController {
-    private final AuditQueryService audits;
+	private final AuditQueryService audits;
 
-    public AuditController(AuditQueryService audits) {
-        this.audits = audits;
-    }
+	public AuditController(AuditQueryService audits) {
+		this.audits = audits;
+	}
 
-    @GetMapping
-    @PreAuthorize(Roles.MANAGERS)
-    public PageResponse<AuditLog> list(@RequestParam(required = false) String category,
-                                       @RequestParam(required = false) String action,
-                                       @RequestParam(required = false) String username,
-                                       @RequestParam(required = false) String medicineId,
-                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-                                       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-                                       @PageableDefault(size = 25, sort = "timestamp", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
-        return PageResponse.of(audits.search(CurrentUser.require().role(), category, action, username, medicineId, from,
-                to, pageable));
-    }
+	@GetMapping
+	@PreAuthorize(Roles.MANAGERS)
+	public PageResponse<AuditLog> list(@RequestParam(required = false) String category,
+									   @RequestParam(required = false) String action,
+									   @RequestParam(required = false) String username,
+									   @RequestParam(required = false) String medicineId,
+									   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+									   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+									   @PageableDefault(size = 25, sort = "timestamp", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
+		return PageResponse.of(audits.search(CurrentUser.require().role(), category, action, username, medicineId, from,
+				to, pageable));
+	}
 }

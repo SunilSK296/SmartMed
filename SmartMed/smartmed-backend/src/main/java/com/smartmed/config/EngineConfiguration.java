@@ -18,38 +18,38 @@ import org.springframework.data.mongodb.MongoTransactionManager;
 
 @Configuration
 public class EngineConfiguration {
-    @Bean
-    Clock clock() {
-        return Clock.systemUTC();
-    }
+	@Bean
+	Clock clock() {
+		return Clock.systemUTC();
+	}
 
-    @Bean
-    @ConditionalOnProperty(name = "smartmed.database.transactions", havingValue = "true")
-    MongoTransactionManager mongoTransactionManager(MongoDatabaseFactory factory) {
-        return new MongoTransactionManager(factory);
-    }
+	@Bean
+	@ConditionalOnProperty(name = "smartmed.database.transactions", havingValue = "true")
+	MongoTransactionManager mongoTransactionManager(MongoDatabaseFactory factory) {
+		return new MongoTransactionManager(factory);
+	}
 
-    @Bean
-    StockEngine stockEngine(MongoStockLedger ledger, MongoEventStore store, AppProperties p, Clock clock,
-                            UnitOfWork uow,
-                            @Value("${smartmed.engine.mode:SINGLE_WRITER}") String modeStr,
-                            @Value("${smartmed.engine.batch-size:16}") int batchSize) {
-        AppProperties.Engine e = p.engine();
-        StockEngineConfig.Mode mode = StockEngineConfig.Mode.valueOf(modeStr.toUpperCase().replace('-', '_'));
-        StockEngineConfig config = new StockEngineConfig(e.workers(), e.queueCapacity(), e.maxAttempts(),
-                e.lockTimeoutMs(), e.retryBaseDelayMs(), mode, batchSize);
-        return new StockEngine(ledger, store, config, clock, uow);
-    }
+	@Bean
+	StockEngine stockEngine(MongoStockLedger ledger, MongoEventStore store, AppProperties p, Clock clock,
+							UnitOfWork uow,
+							@Value("${smartmed.engine.mode:SINGLE_WRITER}") String modeStr,
+							@Value("${smartmed.engine.batch-size:16}") int batchSize) {
+		AppProperties.Engine e = p.engine();
+		StockEngineConfig.Mode mode = StockEngineConfig.Mode.valueOf(modeStr.toUpperCase().replace('-', '_'));
+		StockEngineConfig config = new StockEngineConfig(e.workers(), e.queueCapacity(), e.maxAttempts(),
+				e.lockTimeoutMs(), e.retryBaseDelayMs(), mode, batchSize);
+		return new StockEngine(ledger, store, config, clock, uow);
+	}
 
-    @Bean
-    PriorityCalculator priorityCalculator(AppProperties p) {
-        AppProperties.Priority.Weights w = p.priority().weights();
-        return new PriorityCalculator(new PriorityWeights(w.stock(), w.consumption(), w.criticality(), w.expiry()),
-                p.priority().coverHorizonDays());
-    }
+	@Bean
+	PriorityCalculator priorityCalculator(AppProperties p) {
+		AppProperties.Priority.Weights w = p.priority().weights();
+		return new PriorityCalculator(new PriorityWeights(w.stock(), w.consumption(), w.criticality(), w.expiry()),
+				p.priority().coverHorizonDays());
+	}
 
-    @Bean
-    RestockPriorityScheduler restockPriorityScheduler(Clock clock) {
-        return new RestockPriorityScheduler(clock);
-    }
+	@Bean
+	RestockPriorityScheduler restockPriorityScheduler(Clock clock) {
+		return new RestockPriorityScheduler(clock);
+	}
 }

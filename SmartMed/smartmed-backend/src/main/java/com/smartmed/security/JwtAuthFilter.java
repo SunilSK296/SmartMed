@@ -13,27 +13,27 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 public class JwtAuthFilter extends OncePerRequestFilter {
-    private final JwtService jwt;
-    private final MongoTemplate mongo;
+	private final JwtService jwt;
+	private final MongoTemplate mongo;
 
-    public JwtAuthFilter(JwtService jwt, MongoTemplate mongo) {
-        this.jwt = jwt;
-        this.mongo = mongo;
-    }
+	public JwtAuthFilter(JwtService jwt, MongoTemplate mongo) {
+		this.jwt = jwt;
+		this.mongo = mongo;
+	}
 
-    @Override
-    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-            throws ServletException, IOException {
-        String header = req.getHeader("Authorization");
-        if (header != null && header.startsWith("Bearer ")) {
-            jwt.parse(header.substring(7)).ifPresent(p -> {
-                if (mongo.findById(p.jti(), RevokedToken.class) == null) {
-                    var auth = new UsernamePasswordAuthenticationToken(p.user(), p.jti(),
-                            List.of(new SimpleGrantedAuthority(p.user().role().authority())));
-                    SecurityContextHolder.getContext().setAuthentication(auth);
-                }
-            });
-        }
-        chain.doFilter(req, res);
-    }
+	@Override
+	protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+			throws ServletException, IOException {
+		String header = req.getHeader("Authorization");
+		if (header != null && header.startsWith("Bearer ")) {
+			jwt.parse(header.substring(7)).ifPresent(p -> {
+				if (mongo.findById(p.jti(), RevokedToken.class) == null) {
+					var auth = new UsernamePasswordAuthenticationToken(p.user(), p.jti(),
+							List.of(new SimpleGrantedAuthority(p.user().role().authority())));
+					SecurityContextHolder.getContext().setAuthentication(auth);
+				}
+			});
+		}
+		chain.doFilter(req, res);
+	}
 }

@@ -8,18 +8,18 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("suppliers")
 public class Supplier {
-    @Id
-    public String id;
-    @Indexed(unique = true)
-    public String name;
-    public String contactPerson;
-    public String email;
-    public String phone;
-    public String address;
-    public int leadTimeDays;
-    public boolean active = true;
-    public boolean demo;
-    public Instant createdAt;
-    @Version
-    public Long version;
+	@Id
+	public String id;
+	@Indexed(unique = true)
+	public String name;
+	public String contactPerson;
+	public String email;
+	public String phone;
+	public String address;
+	public int leadTimeDays;
+	public boolean active = true;
+	public boolean demo;
+	public Instant createdAt;
+	@Version
+	public Long version;
 }

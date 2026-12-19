@@ -26,41 +26,39 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/batches")
 public class BatchController {
-    private final BatchService service;
-    private final DtoMapper mapper;
+	private final BatchService service;
+	private final DtoMapper mapper;
 
-    public BatchController(BatchService service, DtoMapper mapper) {
-        this.service = service;
-        this.mapper = mapper;
-    }
+	public BatchController(BatchService service, DtoMapper mapper) {
+		this.service = service;
+		this.mapper = mapper;
+	}
 
-    @GetMapping
-    @PreAuthorize(Roles.ANY)
-    public PageResponse<Dtos.BatchDto> list(@RequestParam(required = false) String medicineId,
-                                            @RequestParam(required = false) String status,
-                                            @RequestParam(required = false) Integer expiringWithinDays,
-                                            @RequestParam(required = false) String supplierId,
-                                            @PageableDefault(size = 20, sort = "expiryDate") Pageable pageable) {
-        Page<StockBatch> p = service.search(medicineId, status, expiringWithinDays, supplierId, pageable);
-        return new PageResponse<>(mapper.batches(p.getContent()), p.getNumber(), p.getSize(), p.getTotalElements(),
-                p.getTotalPages());
-    }
+	@GetMapping
+	@PreAuthorize(Roles.ANY)
+	public PageResponse<Dtos.BatchDto> list(@RequestParam(required = false) String medicineId,
+											@RequestParam(required = false) String status,
+											@RequestParam(required = false) Integer expiringWithinDays,
+											@RequestParam(required = false) String supplierId,
+											@PageableDefault(size = 20, sort = "expiryDate") Pageable pageable) {
+		Page<StockBatch> p = service.search(medicineId, status, expiringWithinDays, supplierId, pageable);
+		return new PageResponse<>(mapper.batches(p.getContent()), p.getNumber(), p.getSize(), p.getTotalElements(),
+				p.getTotalPages());
+	}
 
-    @GetMapping("/{id}")
-    @PreAuthorize(Roles.ANY)
-    public Dtos.BatchDto get(@PathVariable String id) {
-        return mapper.batch(service.get(id));
-    }
+	@GetMapping("/{id}")
+	@PreAuthorize(Roles.ANY)
+	public Dtos.BatchDto get(@PathVariable String id) { return mapper.batch(service.get(id)); }
 
-    @PostMapping
-    @PreAuthorize(Roles.INVENTORY)
-    public ResponseEntity<Dtos.BatchDto> create(@Valid @RequestBody BatchRequests.Create r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.batch(service.create(r)));
-    }
+	@PostMapping
+	@PreAuthorize(Roles.INVENTORY)
+	public ResponseEntity<Dtos.BatchDto> create(@Valid @RequestBody BatchRequests.Create r) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(mapper.batch(service.create(r)));
+	}
 
-    @PutMapping("/{id}")
-    @PreAuthorize(Roles.INVENTORY)
-    public Dtos.BatchDto update(@PathVariable String id, @Valid @RequestBody BatchRequests.Update r) {
-        return mapper.batch(service.update(id, r));
-    }
+	@PutMapping("/{id}")
+	@PreAuthorize(Roles.INVENTORY)
+	public Dtos.BatchDto update(@PathVariable String id, @Valid @RequestBody BatchRequests.Update r) {
+		return mapper.batch(service.update(id, r));
+	}
 }

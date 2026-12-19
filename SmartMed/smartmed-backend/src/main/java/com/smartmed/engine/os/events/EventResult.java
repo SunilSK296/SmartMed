@@ -4,10 +4,8 @@ import java.time.Instant;
 import java.util.List;
 
 public record EventResult(String eventId, StockEventType type, String medicineId, EventStatus status,
-                          long quantityRequested, long quantityApplied, List<AllocationLine> allocations,
-                          long resultingTotal, String errorCode, String errorMessage, String workerName,
-                          int attempts, long latencyMs, Instant completedAt) {
-    public boolean isSuccess() {
-        return status == EventStatus.COMPLETED;
-    }
+						  long quantityRequested, long quantityApplied, List<AllocationLine> allocations,
+						  long resultingTotal, String errorCode, String errorMessage, String workerName,
+						  int attempts, long latencyMs, Instant completedAt) {
+	public boolean isSuccess() { return status == EventStatus.COMPLETED; }
 }

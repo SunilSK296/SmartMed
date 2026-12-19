@@ -5,6 +5,6 @@ import java.util.List;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface ConsumptionAllocationRepository extends MongoRepository<ConsumptionAllocation, String> {
-    List<ConsumptionAllocation> findByEventId(String eventId);
-    void deleteByEventId(String eventId);
+	List<ConsumptionAllocation> findByEventId(String eventId);
+	void deleteByEventId(String eventId);
 }

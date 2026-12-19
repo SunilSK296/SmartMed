@@ -8,8 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface LowStockAlertRepository extends MongoRepository<LowStockAlert, String> {
-    Optional<LowStockAlert> findByOpenKey(String openKey);
-    List<LowStockAlert> findByMedicineIdAndStatus(String medicineId, String status);
-    Page<LowStockAlert> findByStatus(String status, Pageable pageable);
-    long countByStatus(String status);
+	Optional<LowStockAlert> findByOpenKey(String openKey);
+	List<LowStockAlert> findByMedicineIdAndStatus(String medicineId, String status);
+	Page<LowStockAlert> findByStatus(String status, Pageable pageable);
+	long countByStatus(String status);
 }

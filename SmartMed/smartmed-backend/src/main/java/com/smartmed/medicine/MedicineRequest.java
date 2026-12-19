@@ -7,18 +7,18 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 public record MedicineRequest(
-        @NotBlank @Size(max = 40) String code,
-        @NotBlank @Size(max = 120) String name,
-        @Size(max = 120) String genericName,
-        String typeId,
-        @Size(max = 40) String form,
-        @Size(max = 40) String strength,
-        @Size(max = 20) String unit,
-        @Min(0) long reorderLevel,
-        @Min(0) long criticalLevel,
-        Criticality criticality,
-        @PositiveOrZero double unitCost,
-        String preferredSupplierId,
-        Boolean active,
-        Long version) {
+		@NotBlank @Size(max = 40) String code,
+		@NotBlank @Size(max = 120) String name,
+		@Size(max = 120) String genericName,
+		String typeId,
+		@Size(max = 40) String form,
+		@Size(max = 40) String strength,
+		@Size(max = 20) String unit,
+		@Min(0) long reorderLevel,
+		@Min(0) long criticalLevel,
+		Criticality criticality,
+		@PositiveOrZero double unitCost,
+		String preferredSupplierId,
+		Boolean active,
+		Long version) {
 }

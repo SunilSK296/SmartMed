@@ -7,16 +7,16 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("revoked_tokens")
 public class RevokedToken {
-    @Id
-    public String jti;
-    @Indexed(expireAfterSeconds = 0)
-    public Date expiresAt;
+	@Id
+	public String jti;
+	@Indexed(expireAfterSeconds = 0)
+	public Date expiresAt;
 
-    public RevokedToken() {
-    }
+	public RevokedToken() {
+	}
 
-    public RevokedToken(String jti, Date expiresAt) {
-        this.jti = jti;
-        this.expiresAt = expiresAt;
-    }
+	public RevokedToken(String jti, Date expiresAt) {
+		this.jti = jti;
+		this.expiresAt = expiresAt;
+	}
 }

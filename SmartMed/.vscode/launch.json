@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java", "name": "SmartMed backend (demo data)", "request": "launch",
+      "mainClass": "com.smartmed.SmartMedApplication", "projectName": "smartmed-backend",
+      "env": { "SEED_ENABLED": "true", "MONGODB_URI": "mongodb://localhost:27017/smartmed?directConnection=true" }
+    },
+    {
+      "type": "java", "name": "SmartMed backend (reset demo data)", "request": "launch",
+      "mainClass": "com.smartmed.SmartMedApplication", "projectName": "smartmed-backend",
+      "env": { "SEED_ENABLED": "true", "SEED_RESET": "true" }
+    }
+  ]
+}

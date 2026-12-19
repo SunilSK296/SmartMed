@@ -1,7 +1,3 @@
-# SmartMed - local stack
-#   docker compose up -d mongo              -> only MongoDB (single-node replica set, transactions enabled); run backend/frontend from VS Code
-#   docker compose --profile app up -d --build -> MongoDB + backend + frontend (http://localhost:8082)
-# Demo data is generated on first start of the backend when SEED_ENABLED=true (default below for the app profile).
 services:
   mongo:
     image: mongo:7.0
@@ -12,7 +8,6 @@ services:
     volumes:
       - smartmed-mongo-data:/data/db
     healthcheck:
-      # initiates the single-node replica set on first start (idempotent) and reports healthy once it is PRIMARY
       test: >
         mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }" &&
         mongosh --quiet --eval "db.hello().isWritablePrimary" | grep -q true

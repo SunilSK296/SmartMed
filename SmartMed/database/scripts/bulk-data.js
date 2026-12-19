@@ -1,6 +1,3 @@
-// mongosh script: generates 10,000 medicines and 10,000+ batches (NFR-13 data volume).
-// Records are flagged demo: true and have the code prefix BULK- so they can be removed again with drop-bulk-data.js.
-//   mongosh smartmed --file database/scripts/bulk-data.js
 const N = 10000;
 const DAY = 86400000;
 const crits = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];

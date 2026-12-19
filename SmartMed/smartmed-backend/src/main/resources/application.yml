@@ -6,7 +6,6 @@ spring:
     name: smartmed-backend
   data:
     mongodb:
-      # Single-node REPLICA SET (needed for multi-document transactions); directConnection=true lets host tools connect to it (see README / docker-compose.yml)
       uri: ${MONGODB_URI:mongodb://localhost:27017/smartmed?directConnection=true}
       auto-index-creation: true
     web:
@@ -38,7 +37,6 @@ springdoc:
 
 smartmed:
   jwt:
-    # >= 32 characters. Override with JWT_SECRET. This default is for local development ONLY.
     secret: ${JWT_SECRET:dev-only-change-me-smartmed-jwt-secret-key-0123456789}
     expiration: ${JWT_EXPIRATION:PT8H}
   cors:
@@ -61,11 +59,8 @@ smartmed:
     mode: ${ENGINE_MODE:SINGLE_WRITER}
     batch-size: ${ENGINE_BATCH_SIZE:16}
   database:
-    # true requires a replica set (docker-compose.yml starts one). Set false for a standalone mongod:
-    # correctness is then provided by the write-ahead allocation journal + per-batch idempotency markers.
     transactions: ${MONGODB_TRANSACTIONS:true}
   priority:
-    # configurable weights W1..W4 (normalised to sum 1); supplier lead time is intentionally NOT a factor
     weights:
       stock: ${PRIORITY_W_STOCK:0.40}
       consumption: ${PRIORITY_W_CONSUMPTION:0.25}
@@ -78,14 +73,14 @@ smartmed:
     target-stock-multiplier: 3
     target-days-of-cover: 30
   monitor:
-    expiry-sweep-cron: "0 0 * * * *"      # hourly
+    expiry-sweep-cron: "0 0 * * * *"
     consumption-window-days: 30
   notifications:
     max-attempts: 5
     retry-delay-ms: 5000
     dispatch-interval-ms: 2000
   metrics:
-    broadcast-interval-ms: 3000           # NFR-20: metrics refreshed within 5 s
+    broadcast-interval-ms: 3000
   seed:
     enabled: ${SEED_ENABLED:false}
     reset: ${SEED_RESET:false}

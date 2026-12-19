@@ -1,11 +1,3 @@
-<#
- Starts a local single-node MongoDB replica set WITHOUT Docker (Windows 11 / PowerShell).
- Prerequisite: MongoDB Community Server and mongosh installed, e.g.
-     winget install MongoDB.Server
-     winget install MongoDB.Shell
-     winget install MongoDB.Compass.Full      # optional GUI
- Usage:  .\database\scripts\start-mongo-replset.ps1            (leave this window open)
-#>
 param(
   [string]$DbPath = "$env:USERPROFILE\smartmed-mongo-data",
   [int]$Port = 27017
@@ -18,7 +10,6 @@ if (-not $mongod) {
 }
 if (-not $mongod) { throw "mongod.exe not found. Install it with: winget install MongoDB.Server" }
 
-# a Windows service installed by the MSI may already occupy the port
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
   Write-Warning "Port $Port is already in use (maybe the 'MongoDB' Windows service). Stop it first:  Stop-Service MongoDB   (needs an Administrator shell)"
   exit 1

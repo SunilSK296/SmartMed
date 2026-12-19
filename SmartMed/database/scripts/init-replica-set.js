@@ -1,5 +1,3 @@
-// mongosh script: initiates a single-node replica set (needed for multi-document transactions).
-// Usage:  mongosh --port 27017 --file database/scripts/init-replica-set.js
 try {
   const s = rs.status();
   print("Replica set already initiated: " + s.set);

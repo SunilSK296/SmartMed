@@ -1,5 +1,3 @@
-// mongosh script: creates every index explicitly (the backend also creates them on start via auto-index-creation).
-// Useful to inspect/compare in MongoDB Compass.   mongosh smartmed --file database/scripts/create-indexes.js
 db.medicine_types.createIndex({ name: 1 }, { unique: true });
 db.medicines.createIndex({ code: 1 }, { unique: true });
 db.medicines.createIndex({ name: 1 });

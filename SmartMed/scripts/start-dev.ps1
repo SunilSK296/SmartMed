@@ -1,8 +1,3 @@
-<#
- One-shot developer start (Windows PowerShell): MongoDB replica set via Docker, backend with demo data, frontend.
- Run from the repository root:   .\scripts\start-dev.ps1          (add -Reset to regenerate the demo data)
- Backend and frontend open in their own windows so you can see the logs.
-#>
 param([switch]$Reset)
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot

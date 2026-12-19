@@ -112,7 +112,27 @@ codes). Those numbers are meaningless for the real system and are not reported. 
 Skipped tests: none were skipped; the integration tests are *excluded from the sandbox run*, and on a machine without Docker
 they skip themselves (`@Testcontainers(disabledWithoutDocker = true)`) and are reported as skipped by Maven.
 
-## 4. Known risks to check first when you run it
+## 4. Verified Full-Stack Execution (Windows 11 + Docker Desktop)
+
+Executed after engineering review and refactoring across all four engines:
+
+* **Backend unit & engine-load tests (`mvn verify` surefire):** **151 tests run, 0 failures, 0 errors, 0 skipped** (including `ExcelSheetParserTest` 7, `ConsumptionServiceTest` 6, `Indexed4AryMaxHeapTest` 15, `IndexedMaxHeapTest` 15, `RestockPrioritySchedulerTest` 8, `StockEngineConcurrencyTest` 12, `StockEngineTest` 17, `StockEngineBaselineTest` 17, `StockEngineLoadTest` 2, plus auth/JWT/restock/reports/architecture tests).
+* **Backend integration tests (`mvn verify` failsafe with Testcontainers `mongo:7.0` replica set):** **19 tests run, 0 failures, 0 errors, 0 skipped**:
+  * `EndToEndWorkflowIT`: 4/4 passed
+  * `EngineAndDatabaseIT`: 8/8 passed (including real MongoDB replica-set transaction rollback)
+  * `SecurityAndValidationIT`: 7/7 passed
+* **Coverage gate (`jacoco:check`):** ≥ 80% line coverage requirement met on `com.smartmed.engine.os.*` and `com.smartmed.engine.daa.*`.
+* **Frontend (`smartmed-frontend`):** `npx tsc -b` (0 errors), `vitest run` (6/6 passed), `vite build` (production bundle built cleanly).
+* **Docker Compose stack (`docker compose --profile app up -d --build`):**
+  * `smartmed-mongo` (`mongo:7.0` replica set `rs0`), `smartmed-backend` (Spring Boot on `:8081`), `smartmed-frontend` (Nginx SPA + `/api` & `/ws` proxy on `:8082`) all healthy/running.
+  * `/actuator/health` returned `{"status":"UP"}`; `/api/v1/engines/status` reported `E1=UP`, `E2=UP`, `E3=UP`, `E4=UP`.
+  * All 6 live E1 demo scenarios (`concurrent`, `duplicate`, `insufficient`, `fefo`, `rollback`, `notification-retry`) returned `passed: true`.
+  * E2 heap endpoints (`/api/v1/engines/daa/heap`, `/recalculate`, `/rebuild`, `/tasks`) returned `validHeap: true`, `indexConsistent: true`.
+  * WebSocket handshake (`ws://localhost:8082/ws?token=...`) and PDF export (`/api/v1/reports/stock?format=pdf`) verified `200 OK`.
+  * Live HTTP load run (`node load-tests/http-load.mjs --events 1000 --concurrency 100 --base http://localhost:8082/api/v1`): 1000/1000 `201` responses (100.00% success), exact stock conservation (1000/1000), 20/20 duplicate keys rejected, 0 lock contentions. Because `http-load.mjs` targets a single medicine (single partition worker writing serially to MongoDB transactions), observed average HTTP latency at 100 concurrency was `1637.2 ms` (above the `< 1000 ms` NFR-01 single-request target; multi-medicine workloads shard across 8 partitions).
+* **Not executed in this run:** 8-hour soak test (`load-tests/soak.mjs`), 10,000-record `bulk-data.js` latency run (`load-tests/api-latency.mjs`), and interactive visual browser QA / accessibility audit.
+
+## 5. Historical notes from initial build environment
 1. First `mvn verify` / `spring-boot:run` may reveal API-version differences my stubs could not (most likely places:
    `Update.fromDocument`, `MongoTemplate.insert(Collection, Class)`, Spring Data query-derivation names).
 2. Mongo transactions need the replica set (the Docker Compose file starts one); otherwise set `MONGODB_TRANSACTIONS=false`.

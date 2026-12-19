@@ -132,7 +132,7 @@ function CreateOrder({ taskId, onClose, onDone }: { taskId?: string; onClose: ()
 								<tr key={l.medicineId}><td className="td font-medium">{l.label}</td>
 									<td className="td"><Input type="number" min={1} required value={l.quantity} onChange={(e) => setLines((s) => s.map((x, j) => (j === i ? { ...x, quantity: Number(e.target.value) } : x)))} /></td>
 									<td className="td"><Input type="number" min={0} step="0.01" value={l.unitCost} onChange={(e) => setLines((s) => s.map((x, j) => (j === i ? { ...x, unitCost: Number(e.target.value) } : x)))} /></td>
-									<td className="td"><button type="button" className="text-slate-400 hover:text-red-600" onClick={() => setLines((s) => s.filter((_, j) => j !== i))} aria-label={`Remove ${l.label}`}>✕</button></td></tr>
+									<td className="td"><button type="button" className="text-slate-400 hover:text-red-600" onClick={() => setLines((s) => s.filter((_, j) => j !== i))} aria-label={`Remove ${l.label}`}><svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button></td></tr>
 							))}
 						</tbody></table>
 					)}

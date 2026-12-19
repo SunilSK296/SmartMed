@@ -26,7 +26,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 				{items.map((t) => (
 					<div key={t.id} role="status" className={cx('pointer-events-auto flex items-start justify-between gap-3 rounded-lg border px-3 py-2 text-sm shadow-lg', styles[t.kind])}>
 						<span>{t.text}</span>
-						<button className="opacity-60 hover:opacity-100" onClick={() => setItems((s) => s.filter((x) => x.id !== t.id))} aria-label="Dismiss">✕</button>
+						<button className="opacity-60 hover:opacity-100" onClick={() => setItems((s) => s.filter((x) => x.id !== t.id))} aria-label="Dismiss"><svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 					</div>
 				))}
 			</div>

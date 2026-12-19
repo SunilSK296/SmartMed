@@ -151,7 +151,7 @@ export function Modal({ open, title, onClose, children, footer, wide }: { open: 
 			<div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={cx('w-full rounded-xl bg-white shadow-xl outline-none', wide ? 'max-w-3xl' : 'max-w-lg')}>
 				<header className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
 					<h3 className="text-base font-semibold text-navy-900">{title}</h3>
-					<button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">✕</button>
+					<button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close"><svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 				</header>
 				<div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
 				{footer && <footer className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</footer>}

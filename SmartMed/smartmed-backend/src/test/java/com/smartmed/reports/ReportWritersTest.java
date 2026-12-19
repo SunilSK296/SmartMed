@@ -22,7 +22,7 @@ class ReportWritersTest {
 	@Test void pdfHasValidStructureAndPaginates() {
 		SimplePdfWriter w = new SimplePdfWriter("Test report (with) \\ special");
 		List<List<String>> rows = new ArrayList<>();
-		for (int i = 0; i < 200; i++) rows.add(List.of("Medicine " + i, String.valueOf(i * 3), "ünïcode ✓ (x)"));
+		for (int i = 0; i < 200; i++) rows.add(List.of("Medicine " + i, String.valueOf(i * 3), "ünïcode \u2713 (x)"));
 		w.table(List.of("Name", "Qty", "Note"), rows, new int[]{30, 8, 20});
 		byte[] pdf = w.build();
 		String s = new String(pdf, StandardCharsets.ISO_8859_1);
@@ -39,7 +39,7 @@ class ReportWritersTest {
 			int off = Integer.parseInt(xl[2 + i].substring(0, 10));
 			assertTrue(s.substring(off).startsWith(i + " 0 obj"), "object " + i);
 		}
-		assertFalse(s.contains("✓"));
+		assertFalse(s.contains("\u2713"));
 	}
 
 	@Test void emptyPdfStillValid() {

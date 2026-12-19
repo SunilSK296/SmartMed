@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/suppliers")
 public class SupplierController {
-
     private final SupplierService service;
 
     public SupplierController(SupplierService service) {

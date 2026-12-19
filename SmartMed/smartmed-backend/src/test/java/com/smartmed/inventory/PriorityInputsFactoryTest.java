@@ -19,7 +19,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 
 class PriorityInputsFactoryTest {
-
     private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
 
     private static StockBatch batch(long qty, int days) {

@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/stock-receipts")
 public class StockReceiptController {
-
     private final StockReceiptService service;
 
     public StockReceiptController(StockReceiptService service) {

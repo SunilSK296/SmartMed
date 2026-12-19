@@ -5,9 +5,7 @@ import java.util.List;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
-/** Runs raw aggregation pipelines through the driver (analytics, reports, consumption rates). */
 public final class Aggs {
-
     private Aggs() {
     }
 

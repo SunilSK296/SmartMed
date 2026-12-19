@@ -18,14 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/audit-logs")
 public class AuditController {
-
     private final AuditQueryService audits;
 
     public AuditController(AuditQueryService audits) {
         this.audits = audits;
     }
 
-    /** Inventory Managers see stock / restock / procurement records; the Pharmacy Manager sees everything. */
     @GetMapping
     @PreAuthorize(Roles.MANAGERS)
     public PageResponse<AuditLog> list(@RequestParam(required = false) String category,

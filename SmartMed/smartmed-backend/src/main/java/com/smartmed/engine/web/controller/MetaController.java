@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/meta")
 @PreAuthorize("isAuthenticated()")
 public class MetaController {
-
     private final AppProperties props;
 
     public MetaController(AppProperties props) {

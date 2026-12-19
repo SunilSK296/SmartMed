@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** FR-01, NFR-10, NFR-15, NFR-18: authentication, role-based authorization (server side), validation, error format. */
 class SecurityAndValidationIT extends AbstractIntegrationTest {
-
     @Test void loginReturnsTokenAndProfileAndBadCredentialsAre401() {
         Api ok = post("/api/v1/auth/login", null, Map.of("username", "staff", "password", "Staff@12345"));
         assertEquals(200, ok.status());

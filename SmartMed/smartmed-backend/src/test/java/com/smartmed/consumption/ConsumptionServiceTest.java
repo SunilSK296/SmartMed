@@ -33,7 +33,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.HttpStatus;
 
 class ConsumptionServiceTest {
-
     private static final Instant NOW = Instant.parse("2026-06-15T10:00:00Z");
     private final AuthUser staff = new AuthUser("u1", "staff", "Asha", Role.PHARMACY_STAFF);
     private StockEventService events;

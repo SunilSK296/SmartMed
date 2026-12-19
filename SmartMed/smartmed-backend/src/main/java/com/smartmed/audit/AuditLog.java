@@ -8,7 +8,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 13 - AUDIT_LOG (append-only). */
 @Document("audit_log")
 @CompoundIndexes({
         @CompoundIndex(name = "category_time", def = "{'category': 1, 'timestamp': -1}"),
@@ -22,7 +21,6 @@ public class AuditLog {
     public String userId;
     public String username;
     public String role;
-    /** STOCK, MEDICINE, RESTOCK, PROCUREMENT, SECURITY, SYSTEM */
     public String category;
     public String action;
     public String entityType;

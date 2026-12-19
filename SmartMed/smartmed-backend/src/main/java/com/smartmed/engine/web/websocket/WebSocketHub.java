@@ -14,14 +14,8 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
-/**
- * WebSocket endpoint {@code /ws?token=<jwt>} and broadcaster. Messages are JSON envelopes
- * {@code {"type": "...", "payload": {...}}}; each is delivered only to sessions whose role is in the audience
- * (null/empty audience = every connected user).
- */
 @Component
 public class WebSocketHub extends TextWebSocketHandler {
-
     private static final Logger LOG = LoggerFactory.getLogger(WebSocketHub.class);
 
     private final ObjectMapper mapper;
@@ -50,7 +44,6 @@ public class WebSocketHub extends TextWebSocketHandler {
         return sessions.size();
     }
 
-    /** Sends {@code type/payload} to the sessions whose role is in {@code roles} (all sessions if empty). */
     public void broadcast(String type, Object payload, Collection<String> roles) {
         if (sessions.isEmpty()) {
             return;

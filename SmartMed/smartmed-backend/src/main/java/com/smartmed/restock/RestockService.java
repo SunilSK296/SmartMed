@@ -40,14 +40,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-/**
- * Restock task lifecycle on top of E2: tasks are persisted in REORDER_TASKS and the OPEN ones are mirrored in the
- * Indexed Max-Heap ({@link RestockPriorityScheduler}), which decides which request is served first.
- * All mutating operations are serialised by this service's monitor, so DB and heap never diverge.
- */
 @Service
 public class RestockService {
-
     private static final Logger LOG = LoggerFactory.getLogger(RestockService.class);
 
     public record EmergencyRequest(@NotBlank String medicineId,
@@ -82,9 +76,6 @@ public class RestockService {
         this.clock = clock;
     }
 
-    // ------------------------------------------------------------------ heap persistence / reconstruction
-
-    /** Rebuilds the in-memory heap from the persisted OPEN tasks (start-up recovery). O(n). */
     public synchronized int rebuildHeap() {
         List<RestockTaskNode> nodes = new ArrayList<>();
         for (ReorderTask t : tasks.findByStatus(TaskStatus.OPEN)) {
@@ -106,9 +97,6 @@ public class RestockService {
         return n;
     }
 
-    // ------------------------------------------------------------------ automatic tasks (from the inventory monitor)
-
-    /** Creates the restock task for a medicine, or recalculates its priority if one is already OPEN. */
     public synchronized Optional<ReorderTask> openOrUpdate(Medicine med, StockPosition pos, String trigger) {
         PriorityBreakdown b = calculator.calculate(pos.inputs());
         Optional<ReorderTask> active = tasks.findFirstByMedicineIdAndStatusIn(med.id,
@@ -173,7 +161,6 @@ public class RestockService {
         t.suggestedQuantity = suggestedQuantity(med, pos);
     }
 
-    /** Order enough to reach max(multiplier x reorder level, days-of-cover x daily consumption). */
     long suggestedQuantity(Medicine med, StockPosition pos) {
         double byLevel = Math.ceil(med.reorderLevel * props.restock().targetStockMultiplier());
         double byDemand = Math.ceil(med.avgDailyConsumption * props.restock().targetDaysOfCover());
@@ -182,7 +169,7 @@ public class RestockService {
 
     private void refresh(ReorderTask t, Medicine med, StockPosition pos, PriorityBreakdown b) {
         Optional<RestockTaskNodeView> v = scheduler.recalculate(t.id, b.score(), b);
-        if (v.isEmpty()) {                                              // heap lost it - self-heal
+        if (v.isEmpty()) {
             fill(t, med, pos, b);
             scheduler.insert(toNode(t));
             v = scheduler.get(t.id);
@@ -197,7 +184,6 @@ public class RestockService {
                 ReorderTask.class);
     }
 
-    /** Cancels an OPEN (not yet approved, non-emergency) task once the stock has recovered. */
     public synchronized void cancelIfRecovered(String medicineId, String reason) {
         tasks.findFirstByMedicineIdAndStatusIn(medicineId, EnumSet.of(TaskStatus.OPEN)).ifPresent(t -> {
             if (t.emergency) {
@@ -214,7 +200,6 @@ public class RestockService {
         });
     }
 
-    /** Recalculates every OPEN task (e.g. after changing the weights) and restores the heap property. */
     public synchronized int recalculateAllOpen() {
         int n = 0;
         for (ReorderTask t : tasks.findByStatus(TaskStatus.OPEN)) {
@@ -228,8 +213,6 @@ public class RestockService {
         }
         return n;
     }
-
-    // ------------------------------------------------------------------ emergency / decisions
 
     public synchronized ReorderTask emergency(EmergencyRequest r, AuthUser user) {
         Medicine med = medicines.findById(r.medicineId()).orElseThrow(() -> ApiException.notFound("Medicine", r.medicineId()));
@@ -295,8 +278,7 @@ public class RestockService {
         if (target == TaskStatus.REJECTED) {
             t.activeKey = null;
         }
-        ReorderTask saved = tasks.save(t);                                // @Version -> 409 on concurrent decision
-        // Serving the highest-priority request is a genuine extractMax; any other decision deletes by id.
+        ReorderTask saved = tasks.save(t);
         boolean top = scheduler.peekHighest().map(v -> v.taskId().equals(id)).orElse(false);
         if (top) {
             scheduler.extractHighest();
@@ -336,7 +318,6 @@ public class RestockService {
         }
     }
 
-    /** A cancelled purchase order releases its tasks back to APPROVED so a new order can be placed. */
     public synchronized void releaseOrdered(String purchaseOrderId) {
         for (ReorderTask t : tasks.findByPurchaseOrderId(purchaseOrderId)) {
             if (t.status == TaskStatus.ORDERED) {
@@ -352,8 +333,6 @@ public class RestockService {
         return tasks.findByStatus(TaskStatus.APPROVED).stream().filter(t -> medicineIds.contains(t.medicineId)).toList();
     }
 
-    // ------------------------------------------------------------------ queries
-
     public ReorderTask get(String id) {
         return tasks.findById(id).orElseThrow(() -> ApiException.notFound("Restock task", id));
     }
@@ -366,7 +345,6 @@ public class RestockService {
         return com.smartmed.engine.database.service.Pages.find(mongo, f, pageable, ReorderTask.class);
     }
 
-    /** OPEN tasks in the order the heap would serve them (highest priority first). */
     public List<ReorderTask> priorityQueue() {
         List<RestockTaskNodeView> sorted = scheduler.sorted();
         Map<String, ReorderTask> byId = new java.util.HashMap<>();

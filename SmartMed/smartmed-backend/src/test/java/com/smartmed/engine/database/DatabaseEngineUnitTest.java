@@ -36,9 +36,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
-/** Unit tests for the E3 Database Engine core components (no Docker required). */
 class DatabaseEngineUnitTest {
-
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), ZoneOffset.UTC);
 
     @Test void failureInjectorArmsFiresAndDisarms() {

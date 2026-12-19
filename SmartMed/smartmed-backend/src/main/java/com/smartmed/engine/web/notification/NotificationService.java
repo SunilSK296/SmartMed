@@ -17,13 +17,8 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-/**
- * Outbox-style notification service (FR-20, NFR-12): a notification is persisted first, then delivered through
- * every channel; failed deliveries are retried by a scheduled dispatcher with a bounded number of attempts.
- */
 @Service
 public class NotificationService {
-
     private static final Logger LOG = LoggerFactory.getLogger(NotificationService.class);
 
     private final MongoTemplate mongo;
@@ -50,11 +45,10 @@ public class NotificationService {
         n.createdAt = Instant.now(clock);
         n.nextAttemptAt = n.createdAt;
         mongo.insert(n);
-        attempt(n);                       // first delivery attempt right away; retries are scheduled
+        attempt(n);
         return n;
     }
 
-    /** Convenience: notify both managers. */
     public NotificationDoc publishToManagers(String type, String severity, String title, String message,
                                              Map<String, Object> data) {
         return publish(type, severity, title, message, List.of(Role.INVENTORY_MANAGER, Role.PHARMACY_MANAGER), data);
@@ -89,8 +83,6 @@ public class NotificationService {
                     NotificationDoc.class);
         }
     }
-
-    // ------------------------------------------------------------------ reading (role-filtered)
 
     public List<NotificationDoc> listFor(Role role, int limit) {
         Query q = Query.query(Criteria.where("audience").is(role.name())).with(Sort.by(Sort.Direction.DESC, "createdAt"))

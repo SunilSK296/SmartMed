@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class AuthService {
-
     public record LoginResult(String token, Instant expiresAt, User user) { }
 
     private final UserRepository users;
@@ -60,7 +59,6 @@ public class AuthService {
         return new LoginResult(t.token(), t.expiresAt(), u);
     }
 
-    /** Revokes the presented token until its natural expiry. */
     public void logout(String bearerToken) {
         if (bearerToken == null) {
             return;

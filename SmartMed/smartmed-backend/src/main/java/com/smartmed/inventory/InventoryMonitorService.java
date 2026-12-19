@@ -37,14 +37,8 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-/**
- * Stock monitoring (FR-11, FR-12, FR-10 write-offs): evaluates reorder / critical levels and expiry for a
- * medicine, maintains LOW_STOCK_ALERTS, raises notifications and feeds the restock priority queue.
- * Evaluations triggered by stock events run on one background thread and are coalesced per medicine.
- */
 @Service
 public class InventoryMonitorService {
-
     private static final Logger LOG = LoggerFactory.getLogger(InventoryMonitorService.class);
 
     private final MongoTemplate mongo;
@@ -85,7 +79,6 @@ public class InventoryMonitorService {
         executor.shutdownNow();
     }
 
-    /** Asynchronous, coalesced re-evaluation (called after every stock event). */
     public void scheduleEvaluate(String medicineId) {
         if (pending.add(medicineId)) {
             try {
@@ -112,7 +105,6 @@ public class InventoryMonitorService {
         } while (batch.size() == 500);
     }
 
-    /** Synchronous evaluation of one medicine. */
     public void evaluate(String medicineId) {
         synchronized (stripes[Math.floorMod(medicineId.hashCode(), stripes.length)]) {
             Medicine med = mongo.findById(medicineId, Medicine.class);
@@ -183,7 +175,6 @@ public class InventoryMonitorService {
         return medicineId + "|" + type + "|" + (batchId == null ? "-" : batchId);
     }
 
-    /** @return true if a new alert was created, false if an open one already existed (it is refreshed). */
     private boolean open(String key, Medicine med, AlertType type, long qty, long threshold, StockBatch b, Long days,
                          String message) {
         LowStockAlert a = new LowStockAlert();
@@ -228,7 +219,6 @@ public class InventoryMonitorService {
         }
     }
 
-    /** Average daily consumption over the configured window, stored on the medicine (no version bump). */
     private void updateConsumptionRate(Medicine med) {
         int days = props.monitor().consumptionWindowDays();
         Date from = Date.from(Instant.now(clock).minus(days, ChronoUnit.DAYS));
@@ -243,8 +233,6 @@ public class InventoryMonitorService {
         }
     }
 
-    // ------------------------------------------------------------------ expiry sweep (FR-10)
-
     @Scheduled(cron = "${smartmed.monitor.expiry-sweep-cron:0 0 * * * *}")
     public void scheduledSweep() {
         try {
@@ -254,11 +242,6 @@ public class InventoryMonitorService {
         }
     }
 
-    /**
-     * Writes off every expired batch that still holds stock, using idempotent WRITE_OFF events
-     * ({@code expiry-writeoff-<batch>-<date>}), then re-evaluates the affected medicines.
-     * @return the number of write-off events submitted
-     */
     public int sweepExpired() {
         LocalDate today = LocalDate.now(clock);
         List<StockBatch> expired = mongo.find(Query.query(Criteria.where("quantity").gt(0)

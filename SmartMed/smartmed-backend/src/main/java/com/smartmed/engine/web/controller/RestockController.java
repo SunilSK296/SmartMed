@@ -24,11 +24,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Restock requests. View: both managers. Approve/reject: Inventory Manager. Emergency: Pharmacy Manager. */
 @RestController
 @RequestMapping("/api/v1/restock/tasks")
 public class RestockController {
-
     private final RestockService service;
 
     public RestockController(RestockService service) {
@@ -43,7 +41,6 @@ public class RestockController {
         return PageResponse.of(p);
     }
 
-    /** OPEN tasks in heap order (highest priority first) - the real output of the Indexed Max-Heap. */
     @GetMapping("/priority")
     @PreAuthorize(Roles.MANAGERS)
     public List<Dtos.TaskView> priority() {

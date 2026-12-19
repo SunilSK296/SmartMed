@@ -6,7 +6,6 @@ import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 1 - MEDICINE_TYPES: medicine categories (Antibiotic, Analgesic, ...). */
 @Document("medicine_types")
 public class MedicineType {
     @Id

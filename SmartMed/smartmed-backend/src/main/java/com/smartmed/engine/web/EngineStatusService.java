@@ -18,10 +18,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-/** Health/metrics of the four engines (NFR-20) and the periodic real-time metrics push. */
 @Service
 public class EngineStatusService {
-
     private static final List<String> COLLECTIONS = List.of("medicine_types", "medicines", "users", "stock_batches",
             "consumption_log", "consumption_allocations", "low_stock_alerts", "reorder_tasks", "suppliers",
             "purchase_orders", "purchase_order_items", "stock_receipts", "audit_log", "stock_events", "notifications");

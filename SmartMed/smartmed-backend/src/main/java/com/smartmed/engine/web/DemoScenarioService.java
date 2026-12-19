@@ -38,13 +38,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
-/**
- * Live demonstrations of the engines on a clearly labelled DEMO medicine ({@code DEMO-PARACETAMOL}). Every scenario
- * resets that medicine, runs real events through the real engine and reports the observed outcome - nothing is faked.
- */
 @Service
 public class DemoScenarioService {
-
     public record EventLine(String label, long quantity, String submit, String status, String errorCode, String worker,
                             int attempts, long latencyMs, List<String> allocations) { }
 
@@ -98,8 +93,6 @@ public class DemoScenarioService {
             running.unlock();
         }
     }
-
-    // ------------------------------------------------------------------ scenarios
 
     private Report concurrent(AuthUser u) {
         Medicine m = reset(new long[][]{{100, 200}});
@@ -230,8 +223,6 @@ public class DemoScenarioService {
                 Instant.now(clock), 0, 0, List.of(), obs, ok);
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private StockEvent consume(String eventId, String medicineId, long qty, String dept, AuthUser u) {
         return StockEvent.builder(eventId, StockEventType.CONSUMPTION, medicineId, qty).department(dept)
                 .user(u.id(), u.username()).reason("DEMO").build();
@@ -285,7 +276,6 @@ public class DemoScenarioService {
         return Long.toString(System.currentTimeMillis(), 36);
     }
 
-    /** Recreates the DEMO medicine with batches {quantity, daysToExpiry}. */
     private Medicine reset(long[][] batches) {
         Medicine m = mongo.findOne(Query.query(Criteria.where("code").is(CODE)), Medicine.class);
         if (m == null) {

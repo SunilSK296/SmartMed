@@ -19,13 +19,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
-/**
- * Durable event status and database-backed idempotency. {@code register} is an atomic insert whose
- * primary key is the event id: concurrent submissions of the same id cannot both succeed.
- */
 @Component
 public class MongoEventStore implements EventStore {
-
     private final MongoTemplate mongo;
 
     public MongoEventStore(MongoTemplate mongo) {
@@ -114,7 +109,6 @@ public class MongoEventStore implements EventStore {
         mongo.updateFirst(Query.query(Criteria.where("_id").is(eventId)), u, StockEventRecord.class);
     }
 
-    /** Rebuilds the engine-level result from the persisted record (for duplicate replies and the events API). */
     public static EventResult toResult(StockEventRecord r) {
         List<AllocationLine> lines = r.allocations == null ? List.of()
                 : r.allocations.stream().map(a -> new AllocationLine(a.batchId, a.batchNumber, a.quantity, a.expiryDate)).toList();

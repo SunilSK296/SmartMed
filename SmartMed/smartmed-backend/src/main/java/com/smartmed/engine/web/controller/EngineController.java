@@ -20,12 +20,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Monitoring and demonstration endpoints of the four engines. */
 @RestController
 @RequestMapping("/api/v1/engines")
 @PreAuthorize(Roles.MANAGERS)
 public class EngineController {
-
     private final EngineStatusService status;
     private final StockEngine engine;
     private final RestockPriorityScheduler scheduler;
@@ -46,19 +44,16 @@ public class EngineController {
         return status.status();
     }
 
-    /** E1: worker threads, queue length, processing/completed/failed/duplicate counters, latency. */
     @GetMapping("/os/metrics")
     public OsMetrics osMetrics() {
         return engine.metrics();
     }
 
-    /** E2: the live Indexed Max-Heap (array + tree links + operation log). */
     @GetMapping("/daa/heap")
     public HeapSnapshot heap() {
         return scheduler.snapshot();
     }
 
-    /** E2: restock tasks in the order the heap serves them. */
     @GetMapping("/daa/tasks")
     public List<Dtos.TaskView> tasks() {
         List<Dtos.TaskView> out = new ArrayList<>();
@@ -79,7 +74,6 @@ public class EngineController {
         return Map.of("rebuiltFromPersistedTasks", restock.rebuildHeap());
     }
 
-    /** Runs a live demonstration: concurrent, duplicate, insufficient, fefo, rollback, notification-retry. */
     @PostMapping("/os/demo/{scenario}")
     public DemoScenarioService.Report demo(@PathVariable String scenario) {
         return demo.run(scenario, CurrentUser.require());

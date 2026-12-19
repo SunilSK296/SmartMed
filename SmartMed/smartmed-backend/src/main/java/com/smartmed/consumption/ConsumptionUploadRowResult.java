@@ -2,7 +2,6 @@ package com.smartmed.consumption;
 
 import java.util.List;
 
-/** Result of a single row processed from an uploaded consumption sheet. */
 public record ConsumptionUploadRowResult(
         int rowNumber,
         String medicineInput,
@@ -10,7 +9,7 @@ public record ConsumptionUploadRowResult(
         String medicineName,
         long quantity,
         String department,
-        String status, // "COMPLETED" or "FAILED"
+        String status,
         boolean duplicate,
         Long resultingTotal,
         String worker,

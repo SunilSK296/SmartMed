@@ -33,10 +33,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-/** Purchase orders (FR-17). Creating an order links and advances the approved restock tasks of its medicines. */
 @Service
 public class PurchaseOrderService {
-
     public record Detail(PurchaseOrder order, List<PurchaseOrderItem> items) { }
 
     private final PurchaseOrderRepository orders;
@@ -116,7 +114,6 @@ public class PurchaseOrderService {
             items.insert(lines);
             return p;
         });
-        // link approved tasks (explicit task + any approved task of the ordered medicines)
         Set<String> linked = new HashSet<>();
         if (saved.taskId != null) {
             restock.markOrdered(saved.taskId, saved.id);
@@ -155,7 +152,6 @@ public class PurchaseOrderService {
         return Pages.find(mongo, f, pageable, PurchaseOrder.class);
     }
 
-    /** CREATED -> SENT (handed to the supplier). */
     public Detail send(String id) {
         PurchaseOrder po = orders.findById(id).orElseThrow(() -> ApiException.notFound("Purchase order", id));
         if (po.status != PoStatus.CREATED) {
@@ -182,10 +178,6 @@ public class PurchaseOrderService {
         return get(id);
     }
 
-    /**
-     * Records {@code qty} received against an order line (never beyond the ordered quantity).
-     * The guard is part of the atomic update filter, so two simultaneous receipts cannot over-receive.
-     */
     public void applyReceived(String purchaseOrderId, String medicineId, long qty) {
         PurchaseOrderItem it = items.findByPurchaseOrderId(purchaseOrderId).stream()
                 .filter(x -> x.medicineId.equals(medicineId)).findFirst()
@@ -199,7 +191,6 @@ public class PurchaseOrderService {
                 new Update().inc("receivedQuantity", qty).set("updatedAt", Instant.now(clock)), PurchaseOrder.class);
     }
 
-    /** Recomputes the order status from its lines; fulfils the linked restock tasks when complete. */
     public PurchaseOrder refreshStatus(String purchaseOrderId) {
         List<PurchaseOrderItem> lines = items.findByPurchaseOrderId(purchaseOrderId);
         boolean all = lines.stream().allMatch(l -> l.quantityReceived >= l.quantityOrdered);

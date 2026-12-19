@@ -34,8 +34,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ConsumptionService {
-
-    /** @param duplicate true if the idempotency key had already been used */
     public record Result(String eventId, EventStatus status, boolean duplicate, StockEventService.Outcome outcome) { }
 
     private final StockEventService events;
@@ -53,10 +51,6 @@ public class ConsumptionService {
         this.clock = clock;
     }
 
-    /**
-     * Records a consumption through the concurrency engine. {@code idempotencyKey} (header or body eventId)
-     * makes client retries safe: the same key is never applied twice.
-     */
     public Result record(ConsumptionRequest r, String idempotencyKey, AuthUser user) {
         Medicine m = medicines.findById(r.medicineId()).orElseThrow(() -> ApiException.notFound("Medicine", r.medicineId()));
         if (!m.active) {
@@ -80,20 +74,15 @@ public class ConsumptionService {
         return new Result(eventId, o.status(), dup, o);
     }
 
-    /**
-     * Resolves a medicine by ID, code, or name (case-insensitive).
-     */
     public Medicine findMedicine(String query) {
         if (query == null || query.isBlank()) {
             throw ApiException.badRequest("Medicine identifier is empty");
         }
         String q = query.trim();
-        // 1. Try by MongoDB ID
         Optional<Medicine> opt = medicines.findById(q);
         if (opt.isPresent()) {
             return opt.get();
         }
-        // 2. Try by exact code
         opt = medicines.findByCode(q);
         if (opt.isPresent()) {
             return opt.get();
@@ -102,13 +91,11 @@ public class ConsumptionService {
         if (opt.isPresent()) {
             return opt.get();
         }
-        // 3. Try by exact name
         Query nameQuery = Query.query(Criteria.where("name").regex("^" + Pattern.quote(q) + "$", "i"));
         Medicine byName = mongo.findOne(nameQuery, Medicine.class);
         if (byName != null) {
             return byName;
         }
-        // 4. Try by name prefix if unique
         Query prefixQuery = Query.query(Criteria.where("name").regex("^" + Pattern.quote(q), "i"));
         List<Medicine> matches = mongo.find(prefixQuery, Medicine.class);
         if (matches.size() == 1) {
@@ -117,10 +104,6 @@ public class ConsumptionService {
         throw ApiException.notFound("Medicine", q);
     }
 
-    /**
-     * Processes an uploaded Excel (.xlsx) or CSV sheet of consumption events.
-     * Each row is isolated so valid rows succeed even if others encounter errors.
-     */
     public ConsumptionUploadResult uploadSheet(MultipartFile file, AuthUser user) {
         if (file == null || file.isEmpty()) {
             throw ApiException.badRequest("Uploaded sheet is empty");
@@ -219,9 +202,6 @@ public class ConsumptionService {
         return new ConsumptionUploadResult(filename, rawRows.size(), successCount, failedCount, totalQty, results);
     }
 
-    /**
-     * Generates a sample CSV template for consumption upload with UTF-8 BOM so Excel opens it with proper columns.
-     */
     public byte[] generateTemplate() {
         StringBuilder sb = new StringBuilder("\uFEFF");
         sb.append("Medicine,Quantity,Department,Date\n");
@@ -265,7 +245,6 @@ public class ConsumptionService {
         return b != null && !b.isBlank() ? b.trim() : null;
     }
 
-    /** History. Pharmacy Staff only see their own entries (role-based data access, NFR-18). */
     public Page<ConsumptionLog> history(AuthUser viewer, String medicineId, String department, Instant from, Instant to,
                                         Pageable pageable) {
         Document f = new Document();

@@ -6,7 +6,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 11 - PURCHASE_ORDER_ITEMS. */
 @Document("purchase_order_items")
 @CompoundIndex(name = "uq_po_medicine", def = "{'purchaseOrderId': 1, 'medicineId': 1}", unique = true)
 public class PurchaseOrderItem {

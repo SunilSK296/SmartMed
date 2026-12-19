@@ -6,7 +6,6 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 12 - STOCK_RECEIPTS. {@code eventId} is unique: a receipt is recorded at most once. */
 @Document("stock_receipts")
 public class StockReceipt {
     @Id

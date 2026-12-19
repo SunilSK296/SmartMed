@@ -11,10 +11,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
-/** Read access to the audit trail. Inventory Managers only see stock / restock / procurement records. */
 @Service
 public class AuditQueryService {
-
     static final List<String> INVENTORY_CATEGORIES = List.of("STOCK", "RESTOCK", "PROCUREMENT");
 
     private final MongoTemplate mongo;
@@ -28,7 +26,7 @@ public class AuditQueryService {
         Document f = new Document();
         if (role == Role.INVENTORY_MANAGER) {
             if (category != null && !category.isBlank() && !INVENTORY_CATEGORIES.contains(category.toUpperCase())) {
-                f.append("category", "__none__");                      // requested a category they may not see
+                f.append("category", "__none__");
             } else if (category != null && !category.isBlank()) {
                 f.append("category", category.toUpperCase());
             } else {

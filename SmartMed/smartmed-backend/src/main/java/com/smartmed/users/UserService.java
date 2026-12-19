@@ -11,10 +11,8 @@ import java.util.Map;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/** Profile and password self-service (user profile / settings screen). */
 @Service
 public class UserService {
-
     public record ProfileRequest(@NotBlank @Size(max = 100) String fullName, @Email @NotBlank String email,
                                  @Size(max = 60) String department) { }
 

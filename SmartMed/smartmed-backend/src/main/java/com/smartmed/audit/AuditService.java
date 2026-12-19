@@ -10,10 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
-/** Append-only audit trail (NFR-17: user, timestamp, action, medicine for every stock-changing operation). */
 @Service
 public class AuditService {
-
     private static final Logger LOG = LoggerFactory.getLogger(AuditService.class);
 
     private final MongoTemplate mongo;
@@ -24,13 +22,11 @@ public class AuditService {
         this.clock = clock;
     }
 
-    /** Audit entry attributed to the current user (or the system for scheduled work). */
     public void log(String category, String action, String entityType, String entityId, String medicineId,
                     String medicineName, Map<String, Object> details) {
         write(CurrentUser.orSystem(), category, action, entityType, entityId, medicineId, medicineName, details);
     }
 
-    /** Audit entry attributed to an explicit user (used by the engine, which runs outside the request thread). */
     public void logAs(String userId, String username, String category, String action, String entityType, String entityId,
                       String medicineId, String medicineName, Map<String, Object> details) {
         AuditLog a = new AuditLog();
@@ -63,7 +59,6 @@ public class AuditService {
         try {
             mongo.insert(a);
         } catch (RuntimeException e) {
-            // an audit failure must never break the business operation; it is surfaced in the log
             LOG.error("AUDIT WRITE FAILED action={} entity={}:{} - {}", action, entityType, entityId, e.getMessage());
         }
     }

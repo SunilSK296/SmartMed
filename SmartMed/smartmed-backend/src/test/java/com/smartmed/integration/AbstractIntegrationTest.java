@@ -17,17 +17,10 @@ import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-/**
- * Base class of the integration tests: a real MongoDB 7 <b>replica set</b> (so multi-document transactions work) is
- * started with Testcontainers (singleton container shared across IT classes so Spring's cached context stays valid)
- * and the application is started on a random port with freshly generated demo data.
- * The tests are skipped automatically when Docker is not available.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"smartmed.seed.enabled=true", "smartmed.seed.reset=true", "smartmed.engine.request-wait-ms=10000"})
 @Testcontainers(disabledWithoutDocker = true)
 abstract class AbstractIntegrationTest {
-
     static final MongoDBContainer MONGO = new MongoDBContainer("mongo:7.0");
 
     static {
@@ -49,7 +42,6 @@ abstract class AbstractIntegrationTest {
     final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    /** Minimal response wrapper. */
     record Api(int status, String body, JsonNode json, String contentType) { }
 
     Api call(String method, String path, String token, Object body) {
@@ -67,7 +59,6 @@ abstract class AbstractIntegrationTest {
             try {
                 node = text.isBlank() ? null : json.readTree(text);
             } catch (Exception notJson) {
-                // binary / csv response
             }
             return new Api(r.statusCode(), text, node, r.headers().firstValue("Content-Type").orElse(""));
         } catch (Exception e) {
@@ -95,7 +86,6 @@ abstract class AbstractIntegrationTest {
     String inventory() { return login("inventory", "Inventory@12345"); }
     String manager() { return login("manager", "Manager@12345"); }
 
-    /** Polls until the condition holds (background monitor / notification work is asynchronous). */
     static boolean eventually(long timeoutMs, BooleanSupplier cond) {
         long end = System.currentTimeMillis() + timeoutMs;
         while (System.currentTimeMillis() < end) {
@@ -112,7 +102,6 @@ abstract class AbstractIntegrationTest {
         return cond.getAsBoolean();
     }
 
-    /** Finds a seeded medicine by its code. */
     String medicineId(String code, String token) {
         Api r = get("/api/v1/medicines?q=" + code + "&size=50", token);
         for (JsonNode m : r.json().get("content")) {

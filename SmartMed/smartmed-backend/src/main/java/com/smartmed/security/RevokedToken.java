@@ -5,7 +5,6 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Denylist entry written on logout. A TTL index removes it once the token would have expired anyway. */
 @Document("revoked_tokens")
 public class RevokedToken {
     @Id

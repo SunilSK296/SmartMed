@@ -30,11 +30,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
-/** Dashboard summary, alert listing and analytics (FR-18). Restock/procurement figures are hidden from Pharmacy Staff. */
 @Service
 public class DashboardService {
-
-    /** Null fields are omitted from the JSON (role-based data access). */
     public record Summary(Instant generatedAt, long activeMedicines, long totalUnits, long outOfStock, long criticalStock,
                           long lowStock, long expiringSoon, long expired, long consumptionToday, long consumptionEventsToday,
                           Long openRestockTasks, Long emergencyTasks, Long openPurchaseOrders, Integer queueLength,

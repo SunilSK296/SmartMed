@@ -6,10 +6,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
-/** Simple brute-force protection: 5 consecutive failures lock the username for 15 minutes. */
 @Component
 public class LoginAttemptTracker {
-
     static final int MAX_FAILURES = 5;
     static final Duration LOCK = Duration.ofMinutes(15);
 

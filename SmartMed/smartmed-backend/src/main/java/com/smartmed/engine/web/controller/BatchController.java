@@ -26,7 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/batches")
 public class BatchController {
-
     private final BatchService service;
     private final DtoMapper mapper;
 

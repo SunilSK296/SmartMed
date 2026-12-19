@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 public class DashboardController {
-
     private final DashboardService dashboard;
     private final InventoryMonitorService monitor;
 
@@ -28,7 +27,6 @@ public class DashboardController {
         this.monitor = monitor;
     }
 
-    /** Role-aware: Pharmacy Staff do not receive restock / procurement figures. */
     @GetMapping("/dashboard/summary")
     @PreAuthorize(Roles.ANY)
     public DashboardService.Summary summary() {
@@ -49,7 +47,6 @@ public class DashboardController {
         return dashboard.analytics(days);
     }
 
-    /** Writes off expired batches through the engine and refreshes alerts (also runs hourly). */
     @PostMapping("/inventory/expiry-sweep")
     @PreAuthorize(Roles.INVENTORY)
     public Map<String, Object> sweep() {

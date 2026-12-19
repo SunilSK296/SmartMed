@@ -6,7 +6,6 @@ import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 9 - SUPPLIERS. {@code leadTimeDays} is informational only and not used by the priority score. */
 @Document("suppliers")
 public class Supplier {
     @Id

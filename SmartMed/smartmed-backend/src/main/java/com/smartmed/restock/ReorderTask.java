@@ -7,10 +7,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/**
- * Collection 8 - REORDER_TASKS. The OPEN tasks are mirrored in the in-memory Indexed Max-Heap and are
- * used to rebuild it after a restart. {@code activeKey} (sparse unique) enforces one active task per medicine.
- */
 @Document("reorder_tasks")
 @CompoundIndex(name = "status_priority", def = "{'status': 1, 'priorityScore': -1}")
 public class ReorderTask {

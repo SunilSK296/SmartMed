@@ -20,10 +20,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
-/** Medicine-wise and department-wise consumption reports and the stock report, exportable as CSV and PDF (FR-19). */
 @Service
 public class ReportService {
-
     public record Row(String key, String label, long quantity, long events) { }
 
     public record ConsumptionReport(Instant from, Instant to, long totalQuantity, long totalEvents, List<Row> byMedicine,
@@ -71,7 +69,7 @@ public class ReportService {
 
     public StockReport stock() {
         LocalDate today = LocalDate.now(clock);
-        Map<String, long[]> usable = new HashMap<>();             // medicineId -> {usable, expired}
+        Map<String, long[]> usable = new HashMap<>();
         Map<String, LocalDate> nextExpiry = new HashMap<>();
         int page = 0;
         List<StockBatch> bs;
@@ -97,8 +95,6 @@ public class ReportService {
         }
         return new StockReport(Instant.now(clock), rows);
     }
-
-    // ------------------------------------------------------------------ exports
 
     public byte[] consumptionCsv(ConsumptionReport r) {
         CsvWriter c = new CsvWriter();

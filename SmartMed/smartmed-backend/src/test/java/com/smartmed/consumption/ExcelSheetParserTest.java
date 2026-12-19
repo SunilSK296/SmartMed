@@ -11,7 +11,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class ExcelSheetParserTest {
-
     @Test
     @DisplayName("Parses standard CSV with headers and trims values")
     void parseCsvWithHeaders() {
@@ -23,7 +22,7 @@ class ExcelSheetParserTest {
         assertEquals(2, rows.size());
 
         ExcelSheetParser.RawRow r1 = rows.get(0);
-        assertEquals(2, r1.rowNumber()); // Row 2 in spreadsheet
+        assertEquals(2, r1.rowNumber());
         assertEquals("Amoxicillin 500mg", r1.medicine());
         assertEquals(10, r1.quantity());
         assertEquals("ICU", r1.department());
@@ -73,7 +72,6 @@ class ExcelSheetParserTest {
     void parseSyntheticXlsx() throws Exception {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            // Add xl/sharedStrings.xml
             zos.putNextEntry(new ZipEntry("xl/sharedStrings.xml"));
             String sst = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
                     + "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"5\" uniqueCount=\"5\">\n"
@@ -86,7 +84,6 @@ class ExcelSheetParserTest {
             zos.write(sst.getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
 
-            // Add xl/worksheets/sheet1.xml
             zos.putNextEntry(new ZipEntry("xl/worksheets/sheet1.xml"));
             String sheet = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
                     + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\n"

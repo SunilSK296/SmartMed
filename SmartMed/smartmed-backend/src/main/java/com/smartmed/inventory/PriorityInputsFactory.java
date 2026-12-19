@@ -15,16 +15,8 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Component;
 
-/** Builds the priority inputs and the stock position of a medicine from its live batches. */
 @Component
 public class PriorityInputsFactory {
-
-    /**
-     * @param usable       unexpired units on hand
-     * @param expiringSoon unexpired units expiring within 30 days
-     * @param expired      units in expired batches (awaiting write-off)
-     * @param effective    usable minus expiringSoon: stock that will really still be there in a month
-     */
     public record StockPosition(long usable, long expiringSoon, long expired, long effective, PriorityInputs inputs,
                                 List<StockBatch> batches) { }
 

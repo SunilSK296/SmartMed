@@ -4,9 +4,7 @@ import com.smartmed.config.AppProperties;
 import java.time.Duration;
 import java.util.List;
 
-/** Builds an {@link AppProperties} for unit tests (no Spring context needed). */
 public final class TestProps {
-
     private TestProps() {
     }
 

@@ -37,18 +37,10 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/**
- * <b>DEMONSTRATION DATA GENERATOR</b> (enabled with {@code SEED_ENABLED=true}; {@code SEED_RESET=true} wipes and
- * recreates everything). Creates demo users, 10 categories, 4 suppliers, 24 medicines with batches chosen to produce
- * every alert type, 30 days of consumption history across 7 departments, and (through the real monitor) the restock
- * tasks with different priority scores. All generated records are flagged {@code demo=true}.
- */
 @Component
 public class DemoDataSeeder implements ApplicationRunner {
-
     private static final Logger LOG = LoggerFactory.getLogger(DemoDataSeeder.class);
 
-    /** Documented DEV-ONLY credentials. Never use these outside a local demo. */
     static final String[][] USERS = {
             {"staff", "Staff@12345", "PHARMACY_STAFF", "Asha Kulkarni (DEMO)", "Outpatient"},
             {"inventory", "Inventory@12345", "INVENTORY_MANAGER", "Ravi Patil (DEMO)", "Central Store"},
@@ -63,7 +55,6 @@ public class DemoDataSeeder implements ApplicationRunner {
             {"CarePlus Wholesale (DEMO)", "Imran Khan", "supply@careplus.example", "+91 832 5550 0303", "Hubballi", "2"},
             {"LifeLine Biologics (DEMO)", "Dr. P. Menon", "cold-chain@lifeline.example", "+91 44 5550 0404", "Chennai", "7"}};
 
-    /** code, name, generic, typeIdx, form, strength, unit, reorder, critical, criticality, unitCost, supplierIdx, dailyRate */
     record Spec(String code, String name, String generic, int type, String form, String strength, String unit,
                 long reorder, long critical, Criticality crit, double cost, int supplier, double rate, long[][] batches) { }
 
@@ -161,7 +152,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     void seed() {
         long t0 = System.currentTimeMillis();
-        Random rnd = new Random(20260611L);                         // deterministic demo data
+        Random rnd = new Random(20260611L);
         LocalDate today = LocalDate.now(clock);
         List<User> users = createUsers();
         User staff = users.get(0);
@@ -190,7 +181,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
         List<ConsumptionLog> logs = new ArrayList<>();
         List<ConsumptionAllocation> allocs = new ArrayList<>();
-        List<StockBatch> allocBatch = new ArrayList<>();      // parallel to allocs: the batch each allocation drew from
+        List<StockBatch> allocBatch = new ArrayList<>();
         int historyDays = props.seed().historyDays();
         int eventNo = 0;
         for (Spec s : SPECS) {
@@ -233,7 +224,6 @@ public class DemoDataSeeder implements ApplicationRunner {
                 batches.add(sb);
                 total += b[0];
             }
-            // history: events spread over the past days, drawn from unexpired batches
             List<StockBatch> usable = batches.stream().filter(b -> !b.expiryDate.isBefore(today)).toList();
             if (!usable.isEmpty()) {
                 for (int d = historyDays; d >= 1; d--) {
@@ -241,7 +231,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                     for (int e = 0; e < events; e++) {
                         long qty = Math.max(1, Math.round(s.rate() / events * (0.6 + rnd.nextDouble() * 0.8)));
                         StockBatch from = usable.get(rnd.nextInt(usable.size()));
-                        from.initialQuantity += qty;                   // initial = current + consumed from this batch
+                        from.initialQuantity += qty;
                         ConsumptionLog l = new ConsumptionLog();
                         l.eventId = "seed-" + (++eventNo);
                         l.medicineId = m.id;
@@ -268,7 +258,7 @@ public class DemoDataSeeder implements ApplicationRunner {
                 }
             }
             for (StockBatch sb : batches) {
-                mongo.insert(sb);                                  // id is populated on the same instance
+                mongo.insert(sb);
             }
             mongo.updateFirst(Query.query(Criteria.where("_id").is(medId)),
                     new Update().set("totalQuantity", total), Medicine.class);
@@ -288,7 +278,6 @@ public class DemoDataSeeder implements ApplicationRunner {
                 mongo.count(new Query(), ReorderTask.class), users.size());
     }
 
-    /** Approves the second most urgent task and orders it, so "stock receipt" has an order to receive against. */
     private void seedProcurementFlow(User inventory, List<Supplier> suppliers) {
         List<ReorderTask> queue = restock.priorityQueue();
         if (queue.size() < 2) {

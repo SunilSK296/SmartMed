@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 class StockEventServiceTest {
-
     private static EventResult failed(String code) {
         return new EventResult("e", StockEventType.CONSUMPTION, "m", EventStatus.FAILED, 1, 0, List.of(), -1, code, "msg", "w", 1, 1, Instant.now());
     }

@@ -13,9 +13,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
-/** Response DTOs of the REST API (documents with sensitive or derived fields are never exposed directly). */
 public final class Dtos {
-
     private Dtos() {
     }
 
@@ -57,7 +55,6 @@ public final class Dtos {
 
     public record PurchaseOrderDto(PurchaseOrder order, List<PurchaseOrderItem> items) { }
 
-    /** A restock task and its position in the priority queue (1 = served first). */
     public record TaskView(Integer rank, ReorderTask task) { }
 
     public record ConsumptionResponse(String eventId, String status, boolean duplicate, Long resultingTotal, long quantity,

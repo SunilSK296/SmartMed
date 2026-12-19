@@ -34,28 +34,8 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 
-/**
- * <b>E3 - Database engine: the persistent stock ledger</b> (adapter for the E1 {@link StockLedger} port).
- *
- * <h3>Guarantees</h3>
- * <ul>
- *   <li><b>No negative stock:</b> every batch decrement is a single atomic conditional update
- *       ({@code quantity >= take}); MongoDB itself refuses the update otherwise.</li>
- *   <li><b>Idempotency:</b> each batch and medicine document records the ids of the events already applied
- *       ({@code appliedEventIds}); updates carry {@code appliedEventIds != eventId} in their filter, so applying
- *       the same event twice is a no-op. Consumption additionally has a unique {@code eventId} in CONSUMPTION_LOG.</li>
- *   <li><b>All-or-nothing:</b> with replica-set transactions the whole event is one transaction. Without them,
- *       the FEFO plan is written to CONSUMPTION_ALLOCATIONS first (write-ahead journal); a failed attempt
- *       compensates the applied lines, and a crash is resumed from the journal on the next attempt.</li>
- *   <li><b>FEFO:</b> candidate batches are ordered by expiry date (then received date); expired batches are never used.</li>
- * </ul>
- * The engine guarantees mutual exclusion per medicine, so planning and applying are not interleaved with
- * another engine thread working on the same medicine.
- */
 @Component
 public class MongoStockLedger implements StockLedger {
-
-    /** How many recent event ids each batch / medicine remembers for idempotency. */
     static final int BATCH_APPLIED_WINDOW = 100;
     static final int MEDICINE_APPLIED_WINDOW = 500;
 
@@ -94,8 +74,6 @@ public class MongoStockLedger implements StockLedger {
         };
     }
 
-    // ------------------------------------------------------------------ CONSUMPTION (FEFO)
-
     private LedgerResult consume(StockEvent e, Medicine med) {
         if (!med.active) {
             throw new InvalidStockEventException("Medicine is inactive: " + med.name);
@@ -107,8 +85,8 @@ public class MongoStockLedger implements StockLedger {
         List<ConsumptionAllocation> journal = mongo.find(
                 Query.query(Criteria.where("eventId").is(e.eventId())), ConsumptionAllocation.class);
         if (journal.isEmpty()) {
-            journal = planFefo(e, med);                                   // throws InsufficientStockException
-            mongo.insert(journal, ConsumptionAllocation.class);          // write-ahead journal
+            journal = planFefo(e, med);
+            mongo.insert(journal, ConsumptionAllocation.class);
         }
         List<ConsumptionAllocation> appliedNow = new ArrayList<>();
         try {
@@ -137,7 +115,7 @@ public class MongoStockLedger implements StockLedger {
             return new LedgerResult(lines(journal), e.quantity(), total);
         } catch (RuntimeException ex) {
             if (!tx.enabled()) {
-                compensate(journal, e.eventId());                        // transaction would have rolled back
+                compensate(journal, e.eventId());
             }
             throw ex;
         }
@@ -175,7 +153,6 @@ public class MongoStockLedger implements StockLedger {
         return plan;
     }
 
-    /** Idempotent atomic decrement. @return true if applied now, false if it had already been applied. */
     private boolean decrementBatch(ConsumptionAllocation a, String eventId) {
         Query q = Query.query(Criteria.where("_id").is(a.batchId).and("quantity").gte(a.quantity)
                 .and("appliedEventIds").ne(eventId));
@@ -186,13 +163,12 @@ public class MongoStockLedger implements StockLedger {
         }
         StockBatch current = mongo.findById(a.batchId, StockBatch.class);
         if (current != null && current.appliedEventIds != null && current.appliedEventIds.contains(eventId)) {
-            return false;                                                 // replay: already applied
+            return false;
         }
         throw new InsufficientStockException("Batch " + a.batchNumber + " no longer has " + a.quantity
                 + " units available (modified concurrently)");
     }
 
-    /** Reverts the lines of a failed attempt (idempotent) and deletes the journal. */
     private void compensate(List<ConsumptionAllocation> journal, String eventId) {
         try {
             long revertedTotal = 0;
@@ -215,7 +191,6 @@ public class MongoStockLedger implements StockLedger {
             }
             mongo.remove(Query.query(Criteria.where("eventId").is(eventId)), ConsumptionAllocation.class);
         } catch (RuntimeException comp) {
-            // Journal is kept: the next attempt resumes forward from it, so no stock is lost or double-applied.
         }
     }
 
@@ -229,8 +204,6 @@ public class MongoStockLedger implements StockLedger {
     private static List<AllocationLine> lines(List<ConsumptionAllocation> allocs) {
         return allocs.stream().map(a -> new AllocationLine(a.batchId, a.batchNumber, a.quantity, a.expiryDate)).toList();
     }
-
-    // ------------------------------------------------------------------ RECEIPT
 
     private LedgerResult receive(StockEvent e, Medicine med) {
         if (!med.active) {
@@ -290,8 +263,6 @@ public class MongoStockLedger implements StockLedger {
         return updated != null ? updated : existing;
     }
 
-    // ------------------------------------------------------------------ ADJUSTMENT / WRITE_OFF
-
     private LedgerResult adjust(StockEvent e, Medicine med) {
         long delta = e.type() == StockEventType.WRITE_OFF ? -e.quantity() : e.quantity();
         Criteria c = Criteria.where("_id").is(e.batchId()).and("medicineId").is(med.id)
@@ -315,16 +286,13 @@ public class MongoStockLedger implements StockLedger {
                 throw new InsufficientStockException("Batch " + current.batchNumber + " holds " + current.quantity
                         + " units; cannot remove " + (-delta));
             }
-            batch = current;                                                // replay
+            batch = current;
         }
         long total = updateMedicineTotal(med.id, delta, e.eventId());
         return new LedgerResult(List.of(new AllocationLine(batch.id, batch.batchNumber, delta, batch.expiryDate)),
                 Math.abs(delta), total);
     }
 
-    // ------------------------------------------------------------------ shared helpers
-
-    /** Idempotently applies {@code delta} to the denormalised medicine total; returns the resulting total. */
     private long updateMedicineTotal(String medicineId, long delta, String eventId) {
         Query q = Query.query(Criteria.where("_id").is(medicineId).and("appliedEventIds").ne(eventId));
         Document upd = new Document("$inc", new Document("totalQuantity", delta))
@@ -334,7 +302,7 @@ public class MongoStockLedger implements StockLedger {
         Medicine m = mongo.findAndModify(q, Update.fromDocument(upd), FindAndModifyOptions.options().returnNew(true),
                 Medicine.class);
         if (m == null) {
-            m = mongo.findById(medicineId, Medicine.class);               // already applied (replay)
+            m = mongo.findById(medicineId, Medicine.class);
         }
         return m == null ? 0 : m.totalQuantity;
     }

@@ -2,9 +2,7 @@ package com.smartmed.common;
 
 import org.springframework.http.HttpStatus;
 
-/** Base class of all errors that map to a specific HTTP status and machine-readable code. */
 public class ApiException extends RuntimeException {
-
     private final HttpStatus status;
     private final String code;
 

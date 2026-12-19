@@ -5,22 +5,16 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Minimal dependency-free PDF generator (text only, Courier, A4 landscape, automatic pagination).
- * Enough for tabular reports; no external PDF library or licence is required.
- */
 public final class SimplePdfWriter {
-
     private static final int PAGE_W = 842;
     private static final int PAGE_H = 595;
     private static final int MARGIN = 36;
     private static final int FONT_SIZE = 8;
     private static final int LEADING = 11;
-    /** Courier glyph advance is 0.6 em. */
     public static final int MAX_CHARS = (int) ((PAGE_W - 2 * MARGIN) / (FONT_SIZE * 0.6));
 
     private final String title;
-    private final List<String[]> lines = new ArrayList<>();   // {style, text}: style B (bold) or N
+    private final List<String[]> lines = new ArrayList<>();
 
     public SimplePdfWriter(String title) {
         this.title = title;
@@ -40,7 +34,6 @@ public final class SimplePdfWriter {
         return line("");
     }
 
-    /** Adds a fixed-width table; each column is {@code widths[i]} characters wide (cells are cut / padded). */
     public SimplePdfWriter table(List<String> headers, List<List<String>> rows, int[] widths) {
         heading(row(headers, widths));
         line("-".repeat(Math.min(MAX_CHARS, java.util.Arrays.stream(widths).sum() + widths.length - 1)));
@@ -75,7 +68,6 @@ public final class SimplePdfWriter {
         if (pages.isEmpty()) {
             pages.add(List.of());
         }
-        // object numbers: 1 catalog, 2 pages, 3 font regular, 4 font bold, then (page, content) pairs
         List<String> objs = new ArrayList<>();
         StringBuilder kids = new StringBuilder();
         for (int p = 0; p < pages.size(); p++) {
@@ -126,7 +118,6 @@ public final class SimplePdfWriter {
         out.writeBytes(s.getBytes(StandardCharsets.ISO_8859_1));
     }
 
-    /** Escapes PDF string syntax and replaces characters outside Latin-1 (which WinAnsi cannot show). */
     static String escape(String s) {
         StringBuilder sb = new StringBuilder(s.length() + 8);
         for (char c : s.toCharArray()) {

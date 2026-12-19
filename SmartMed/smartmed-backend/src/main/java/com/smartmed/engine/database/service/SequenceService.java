@@ -8,10 +8,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-/** Atomic, gap-tolerant sequence numbers for PO / receipt numbers. */
 @Service
 public class SequenceService {
-
     private final MongoTemplate mongo;
 
     public SequenceService(MongoTemplate mongo) {

@@ -22,14 +22,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
-/**
- * Bridge between request threads and the E1 concurrency engine. {@link #submit} either waits for the
- * event to finish (default, bounded by {@code smartmed.engine.request-wait-ms}) or returns immediately.
- */
 @Service
 public class StockEventService {
-
-    /** What the caller learns about a submitted event. */
     public record Outcome(SubmitOutcome submit, EventStatus status, EventResult result, boolean waitedOut) {
         public boolean finished() {
             return result != null && result.status().isTerminal();
@@ -76,7 +70,6 @@ public class StockEventService {
         }
     }
 
-    /** Translates a failed engine result into the appropriate HTTP error. */
     public static void throwIfFailed(EventResult r) {
         if (r == null || r.status() != EventStatus.FAILED) {
             return;

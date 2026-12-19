@@ -26,13 +26,8 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
-/**
- * Medicine master data (FR-02). Updates use targeted {@code $set} with a version check - never a full
- * {@code save()} - so a concurrent stock update to {@code totalQuantity} can never be overwritten.
- */
 @Service
 public class MedicineService {
-
     private final MongoTemplate mongo;
     private final MedicineRepository medicines;
     private final MedicineTypeRepository types;
@@ -58,7 +53,6 @@ public class MedicineService {
         this.clock = clock;
     }
 
-    /** @param stockStatus OUT | CRITICAL | LOW | OK (optional) */
     public Page<Medicine> search(String q, String typeId, Criticality criticality, String stockStatus, Boolean active,
                                  Pageable pageable) {
         Document f = new Document();
@@ -142,11 +136,6 @@ public class MedicineService {
         return saved;
     }
 
-    /**
-     * Deletes an unreferenced medicine; a medicine that has batches, history or purchase orders is
-     * deactivated instead (references are enforced here because MongoDB has no foreign keys).
-     * @return true if it was physically deleted, false if it was deactivated
-     */
     public boolean delete(String id) {
         Medicine m = get(id);
         if (m.totalQuantity > 0) {
@@ -193,8 +182,6 @@ public class MedicineService {
         m.preferredSupplierId = r.preferredSupplierId() == null || r.preferredSupplierId().isBlank() ? null
                 : r.preferredSupplierId();
     }
-
-    // ------------------------------------------------------------------ categories (MEDICINE_TYPES)
 
     public List<MedicineType> listTypes() {
         return types.findAll(org.springframework.data.domain.Sort.by("name"));

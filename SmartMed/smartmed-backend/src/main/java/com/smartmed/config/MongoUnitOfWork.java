@@ -5,12 +5,8 @@ import com.smartmed.engine.os.events.UnitOfWork;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
-/**
- * Adapter bridging the framework-free {@link UnitOfWork} port to Spring/MongoDB {@link TransactionalExecutor}.
- */
 @Component
 public class MongoUnitOfWork implements UnitOfWork {
-
     private final TransactionalExecutor executor;
 
     public MongoUnitOfWork(TransactionalExecutor executor) {

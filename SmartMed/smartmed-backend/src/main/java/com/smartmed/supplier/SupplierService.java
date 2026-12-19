@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SupplierService {
-
     private final SupplierRepository suppliers;
     private final MongoTemplate mongo;
     private final AuditService audit;

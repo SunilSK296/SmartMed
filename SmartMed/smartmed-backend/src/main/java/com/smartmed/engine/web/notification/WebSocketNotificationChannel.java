@@ -4,10 +4,8 @@ import com.smartmed.engine.web.websocket.WebSocketHub;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
-/** Pushes notifications to connected browsers of the audience roles. */
 @Component
 public class WebSocketNotificationChannel implements NotificationChannel {
-
     private final WebSocketHub hub;
     private final NotificationFailureSimulator simulator;
 

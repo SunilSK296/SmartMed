@@ -13,10 +13,8 @@ import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Service;
 
-/** Issues and validates HS256 JWTs. Every token has a unique {@code jti} so it can be revoked on logout. */
 @Service
 public class JwtService {
-
     private final SecretKey key;
     private final java.time.Duration expiration;
 
@@ -49,7 +47,6 @@ public class JwtService {
         return new Issued(token, exp);
     }
 
-    /** @return empty if the token is malformed, tampered with or expired */
     public Optional<Parsed> parse(String token) {
         try {
             Claims c = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();

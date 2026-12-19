@@ -8,7 +8,6 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 class JwtServiceTest {
-
     private final JwtService jwt = new JwtService(TestProps.props());
     private final AuthUser user = new AuthUser("u1", "inventory", "Ravi", Role.INVENTORY_MANAGER);
 

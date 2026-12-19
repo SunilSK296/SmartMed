@@ -4,9 +4,7 @@ import java.util.Optional;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-/** Static access to the current principal (empty for scheduled/system work). */
 public final class CurrentUser {
-
     public static final AuthUser SYSTEM = new AuthUser("system", "system", "SmartMed System", Role.INVENTORY_MANAGER);
 
     private CurrentUser() {

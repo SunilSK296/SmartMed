@@ -24,12 +24,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
-/**
- * Universal Excel (.xlsx) and CSV/TSV parser for bulk medicine consumption.
- * Built entirely with standard JDK tools (java.util.zip and javax.xml) without external dependencies.
- */
 public final class ExcelSheetParser {
-
     public record RawRow(int rowNumber, String medicine, long quantity, String department, Instant consumedAt) {}
 
     private static final Pattern COL_PATTERN = Pattern.compile("([A-Z]+)([0-9]+)");
@@ -49,7 +44,6 @@ public final class ExcelSheetParser {
                 if (zipMagic) {
                     throw new IllegalArgumentException("Invalid .xlsx spreadsheet: " + e.getMessage(), e);
                 }
-                // Non-ZIP file with .xlsx extension (e.g., plain CSV saved with .xlsx name): fallback to CSV
                 table = parseCsv(bytes);
             }
         } else {
@@ -59,7 +53,6 @@ public final class ExcelSheetParser {
     }
 
     private static boolean hasZipMagic(byte[] bytes) {
-        // ZIP magic bytes: PK\u0003\u0004 (0x50, 0x4B, 0x03, 0x04)
         return bytes.length >= 4 && bytes[0] == 0x50 && bytes[1] == 0x4B && bytes[2] == 0x03 && bytes[3] == 0x04;
     }
 
@@ -78,7 +71,6 @@ public final class ExcelSheetParser {
             throw new IllegalArgumentException("Invalid or corrupted .xlsx archive");
         }
 
-        // 1. Parse sharedStrings.xml if present
         List<String> sharedStrings = new ArrayList<>();
         byte[] sstBytes = zipFiles.get("xl/sharedStrings.xml");
         if (sstBytes != null) {
@@ -95,7 +87,6 @@ public final class ExcelSheetParser {
             }
         }
 
-        // 2. Find sheet1.xml (or first worksheet)
         byte[] sheetBytes = zipFiles.get("xl/worksheets/sheet1.xml");
         if (sheetBytes == null) {
             for (Map.Entry<String, byte[]> e : zipFiles.entrySet()) {
@@ -119,8 +110,8 @@ public final class ExcelSheetParser {
             List<String> row = new ArrayList<>();
             for (int j = 0; j < cList.getLength(); j++) {
                 Element c = (Element) cList.item(j);
-                String ref = c.getAttribute("r"); // e.g. A1, B1, C2
-                String t = c.getAttribute("t");   // s, inlineStr, str, n
+                String ref = c.getAttribute("r");
+                String t = c.getAttribute("t");
                 int colIndex = (ref == null || ref.isEmpty()) ? row.size() : getColumnIndex(ref);
 
                 while (row.size() <= colIndex) {
@@ -184,7 +175,7 @@ public final class ExcelSheetParser {
         List<List<String>> table = new ArrayList<>();
         String text = new String(bytes, StandardCharsets.UTF_8);
         if (text.startsWith("\uFEFF")) {
-            text = text.substring(1); // Strip UTF-8 BOM
+            text = text.substring(1);
         }
         try (BufferedReader br = new BufferedReader(new InputStreamReader(
                 new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), StandardCharsets.UTF_8))) {
@@ -235,7 +226,7 @@ public final class ExcelSheetParser {
 
     private static String cleanCell(String s) {
         String trimmed = s.trim();
-        if (trimmed.startsWith("'=")) { // neutralise formula injection
+        if (trimmed.startsWith("'=")) {
             trimmed = trimmed.substring(1);
         }
         return trimmed;
@@ -281,7 +272,7 @@ public final class ExcelSheetParser {
             if (row.isEmpty() || row.stream().allMatch(String::isBlank)) {
                 continue;
             }
-            int rowNumber = i + 1; // 1-based for human readability
+            int rowNumber = i + 1;
 
             String med = (medCol >= 0 && medCol < row.size()) ? row.get(medCol).trim() : "";
             long qty = 0;

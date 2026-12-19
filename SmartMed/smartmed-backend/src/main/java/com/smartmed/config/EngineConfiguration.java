@@ -16,16 +16,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.mongodb.MongoDatabaseFactory;
 import org.springframework.data.mongodb.MongoTransactionManager;
 
-/** Wires the framework-free engine cores (E1, E2) into Spring. */
 @Configuration
 public class EngineConfiguration {
-
     @Bean
     Clock clock() {
         return Clock.systemUTC();
     }
 
-    /** Multi-document transactions (replica set required). Disabled with MONGODB_TRANSACTIONS=false. */
     @Bean
     @ConditionalOnProperty(name = "smartmed.database.transactions", havingValue = "true")
     MongoTransactionManager mongoTransactionManager(MongoDatabaseFactory factory) {

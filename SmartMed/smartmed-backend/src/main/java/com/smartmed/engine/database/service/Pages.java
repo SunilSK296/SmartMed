@@ -13,9 +13,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.BasicQuery;
 import org.springframework.data.support.PageableExecutionUtils;
 
-/** Small helpers for building raw filters and paging them (index-friendly, no Criteria chaining pitfalls). */
 public final class Pages {
-
     private Pages() {
     }
 
@@ -25,12 +23,10 @@ public final class Pages {
         return PageableExecutionUtils.getPage(rows, pageable, () -> mongo.count(new BasicQuery(filter), type));
     }
 
-    /** Case-insensitive "contains" regex on a literal (user input is quoted, so no regex injection). */
     public static Document contains(String text) {
         return new Document("$regex", Pattern.quote(text.trim())).append("$options", "i");
     }
 
-    /** LocalDate as stored by Spring Data (start of day, system zone). */
     public static Date date(LocalDate d) {
         return Date.from(d.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
@@ -39,7 +35,6 @@ public final class Pages {
         return Date.from(i);
     }
 
-    /** Adds a {@code $gte/$lte} range on a date field if either bound is present. */
     public static void range(Document filter, String field, Date from, Date to) {
         if (from == null && to == null) {
             return;

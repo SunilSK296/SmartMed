@@ -8,7 +8,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 10 - PURCHASE_ORDERS (line items live in PURCHASE_ORDER_ITEMS). */
 @Document("purchase_orders")
 @CompoundIndex(name = "status_created", def = "{'status': 1, 'createdAt': -1}")
 public class PurchaseOrder {

@@ -30,13 +30,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Engine-level load tests and benchmarks (in-memory ledger: they measure the concurrency engine itself, not MongoDB).
- * NFR-02 (>= 100 simultaneous events), NFR-03/04 (no lost, duplicated or negative stock), NFR-14 (>= 99.5 % success
- * in a 10,000-event run) and NFR-01 (average latency < 1 s).
- */
 class StockEngineLoadTest {
-
     private static final LocalDate TODAY = LocalDate.of(2026, 6, 15);
 
     @Test
@@ -63,7 +57,7 @@ class StockEngineLoadTest {
             final int k = i;
             final int med = rnd.nextInt(medicines);
             final long qty = 1 + rnd.nextInt(20);
-            final boolean receipt = rnd.nextInt(10) == 0;            // 10 % receipts, 90 % consumption
+            final boolean receipt = rnd.nextInt(10) == 0;
             if (receipt) received[med] += qty; else consumed[med] += qty;
             submitted.add(CompletableFuture.runAsync(() -> {
                 StockEvent e = receipt
@@ -72,7 +66,7 @@ class StockEngineLoadTest {
                         : StockEvent.builder("ev-" + k, StockEventType.CONSUMPTION, "m" + med, qty).department("ICU").build();
                 var s = engine.submit(e);
                 synchronized (futures) { futures.add(s.future()); }
-                if (k % 25 == 0) engine.submit(e);                    // resubmit: must be rejected as duplicate
+                if (k % 25 == 0) engine.submit(e);
             }, clients));
         }
         for (CompletableFuture<Void> f : submitted) f.get(60, TimeUnit.SECONDS);
@@ -113,8 +107,6 @@ class StockEngineLoadTest {
         engine.shutdown(2000);
     }
 
-    // ------------------------------------------------------------------ Section 6: Benchmark
-
     private record BenchmarkResult(String mode, int workers, int batchSize, double throughput,
                                    double avgLatencyMs, double p95LatencyMs, double p99LatencyMs,
                                    long rejected, String queueDepths) { }
@@ -148,7 +140,7 @@ class StockEngineLoadTest {
         int[] workerCounts = {1, 2, 4, 8};
         int eventsPerRun = 1000;
         int medicines = 25;
-        long commitDelayMs = 2; // 2 ms simulated transaction commit latency
+        long commitDelayMs = 2;
 
         List<BenchmarkResult> results = new ArrayList<>();
 
@@ -200,7 +192,6 @@ class StockEngineLoadTest {
         String report = sb.toString();
         System.out.println(report);
 
-        // Write report to repo documentation/testing/results/engine-mode-comparison.txt without polluting smartmed-backend/
         if (Files.isDirectory(Path.of("../documentation"))) {
             writeReport("../documentation/testing/results/engine-mode-comparison.txt", report);
         } else if (Files.isDirectory(Path.of("documentation"))) {

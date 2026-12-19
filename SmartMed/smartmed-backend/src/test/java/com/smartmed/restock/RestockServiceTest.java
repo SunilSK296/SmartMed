@@ -39,9 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.HttpStatus;
 
-/** Drives the real Indexed Max-Heap and priority calculator through the restock life-cycle (repositories are faked). */
 class RestockServiceTest {
-
     private final Clock clock = Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), ZoneOffset.UTC);
     private final Map<String, ReorderTask> db = new LinkedHashMap<>();
     private final AtomicInteger ids = new AtomicInteger();
@@ -125,7 +123,7 @@ class RestockServiceTest {
         service.openOrUpdate(a, pos(a, 90, 200), "low");
         service.openOrUpdate(b, pos(b, 80, 200), "low");
         assertEquals("B", service.priorityQueue().get(0).medicineName);
-        service.openOrUpdate(a, pos(a, 5, 200), "lower now");            // A gets much more urgent
+        service.openOrUpdate(a, pos(a, 5, 200), "lower now");
         assertEquals(2, db.size(), "no duplicate task");
         assertEquals("A", service.priorityQueue().get(0).medicineName, "heap was re-ordered by updatePriority");
         assertEquals(2, service.heap().size());
@@ -190,7 +188,7 @@ class RestockServiceTest {
         Medicine a = med("m1", "A", 100, 10, Criticality.MEDIUM);
         Medicine b = med("m2", "B", 100, 10, Criticality.MEDIUM);
         ReorderTask ta = service.openOrUpdate(a, pos(a, 10, 200), "low").orElseThrow();
-        service.openOrUpdate(b, pos(b, 90, 200), "low");               // B is less urgent -> not the root
+        service.openOrUpdate(b, pos(b, 90, 200), "low");
         service.reject(service.priorityQueue().get(1).id, "not needed", inventory);
         assertEquals("DELETE", service.heap().operations().get(0).type());
         assertEquals(ta.id, service.priorityQueue().get(0).id);
@@ -201,7 +199,7 @@ class RestockServiceTest {
         a.active = true;
         ReorderTask t = service.openOrUpdate(a, pos(a, 10, 200), "low").orElseThrow();
         service.reject(t.id, "not needed now", inventory);
-        t.decidedAt = Instant.now(clock).minusSeconds(3600);              // rejected one hour ago (< 24 h cool-down)
+        t.decidedAt = Instant.now(clock).minusSeconds(3600);
         assertTrue(service.openOrUpdate(a, pos(a, 10, 200), "low again").isEmpty());
         when(medicines.findById("m1")).thenReturn(Optional.of(a));
         when(inputs.position(a)).thenReturn(pos(a, 10, 200));
@@ -215,7 +213,7 @@ class RestockServiceTest {
         service.openOrUpdate(a, pos(a, 10, 200), "low");
         service.openOrUpdate(b, pos(b, 10, 200), "low");
         String topBefore = service.priorityQueue().get(0).medicineName;
-        scheduler.rebuild(List.of());                                      // simulate losing the in-memory heap
+        scheduler.rebuild(List.of());
         assertEquals(0, service.heap().size());
         assertEquals(2, service.rebuildHeap());
         assertEquals(topBefore, service.priorityQueue().get(0).medicineName);
@@ -229,8 +227,6 @@ class RestockServiceTest {
         assertEquals(TaskStatus.CANCELLED, db.get(t.id).status);
         assertEquals(0, service.heap().size());
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private enum ApiExceptionStatus { CONFLICT, BAD_REQUEST, OTHER }
 

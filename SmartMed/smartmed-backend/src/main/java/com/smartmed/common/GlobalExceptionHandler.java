@@ -19,10 +19,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-/** Maps every failure to a valid JSON {@link ApiError} with an appropriate HTTP status (NFR-10). */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)

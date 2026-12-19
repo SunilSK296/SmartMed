@@ -11,6 +11,5 @@ import java.util.List;
 
 public record PurchaseOrderRequest(@NotBlank String supplierId, LocalDate expectedDate, @Size(max = 300) String notes,
                                    String taskId, @NotEmpty @Valid List<Item> items) {
-
     public record Item(@NotBlank String medicineId, @Min(1) long quantity, @PositiveOrZero double unitCost) { }
 }

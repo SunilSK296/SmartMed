@@ -10,7 +10,6 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
-
     private final WebSocketHub hub;
     private final JwtHandshakeInterceptor interceptor;
     private final AppProperties props;

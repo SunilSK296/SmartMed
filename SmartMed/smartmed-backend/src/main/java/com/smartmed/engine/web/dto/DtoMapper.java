@@ -16,10 +16,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
-/** Maps documents to DTOs with bulk name look-ups (one query per kind, never one per row). */
 @Component
 public class DtoMapper {
-
     private final MedicineTypeRepository types;
     private final MedicineRepository medicines;
     private final SupplierRepository suppliers;

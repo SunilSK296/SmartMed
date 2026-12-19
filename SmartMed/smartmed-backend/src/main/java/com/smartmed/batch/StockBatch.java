@@ -11,11 +11,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/**
- * Collection 4 - STOCK_BATCHES. {@code appliedEventIds} holds the most recent event ids applied to this
- * batch: a quantity update carries {@code appliedEventIds != eventId} in its filter, which makes every
- * single-batch update idempotent (basis of crash recovery without multi-document transactions).
- */
 @Document("stock_batches")
 @CompoundIndexes({
         @CompoundIndex(name = "uq_medicine_batchno", def = "{'medicineId': 1, 'batchNumber': 1}", unique = true),
@@ -41,7 +36,6 @@ public class StockBatch {
     @Version
     public Long version;
 
-    /** ACTIVE, DEPLETED or EXPIRED - derived, so it can never get out of sync with quantity/expiry. */
     public String statusOn(LocalDate today) {
         if (quantity > 0 && expiryDate != null && expiryDate.isBefore(today)) {
             return "EXPIRED";

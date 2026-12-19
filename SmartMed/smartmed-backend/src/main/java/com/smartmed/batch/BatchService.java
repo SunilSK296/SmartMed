@@ -28,10 +28,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
-/** Batch-level inventory management (FR-03). All quantity changes go through the concurrency engine. */
 @Service
 public class BatchService {
-
     private final MongoTemplate mongo;
     private final StockBatchRepository batches;
     private final MedicineRepository medicines;
@@ -51,7 +49,6 @@ public class BatchService {
         this.clock = clock;
     }
 
-    /** @param status ACTIVE | EXPIRED | DEPLETED (optional) */
     public Page<StockBatch> search(String medicineId, String status, Integer expiringWithinDays, String supplierId,
                                    Pageable pageable) {
         Document f = new Document();

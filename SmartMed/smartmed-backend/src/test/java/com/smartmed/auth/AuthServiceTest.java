@@ -25,7 +25,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 class AuthServiceTest {
-
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private UserRepository users;
     private MongoTemplate mongo;

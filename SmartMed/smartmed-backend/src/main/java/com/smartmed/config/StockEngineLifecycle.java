@@ -10,13 +10,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
-/**
- * Starts the engines after the application context is ready: rebuilds the heap from persisted tasks (E2),
- * starts the worker pool, registers the post-processing listeners and recovers unfinished events (E1).
- */
 @Component
 public class StockEngineLifecycle implements SmartLifecycle {
-
     private static final Logger LOG = LoggerFactory.getLogger(StockEngineLifecycle.class);
 
     private final StockEngine engine;
@@ -58,7 +53,6 @@ public class StockEngineLifecycle implements SmartLifecycle {
         return running;
     }
 
-    /** Start late (after repositories and indexes are ready), stop early. */
     @Override
     public int getPhase() {
         return Integer.MAX_VALUE - 100;

@@ -4,12 +4,10 @@ import java.time.Duration;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-/** Type-safe binding of the {@code smartmed.*} configuration (see application.yml). */
 @ConfigurationProperties(prefix = "smartmed")
 public record AppProperties(Jwt jwt, Cors cors, List<String> departments, Engine engine, Database database,
                             Priority priority, Restock restock, Monitor monitor, Notifications notifications,
                             Metrics metrics, Seed seed, Demo demo) {
-
     public record Jwt(String secret, Duration expiration) { }
 
     public record Cors(String allowedOrigins) { }

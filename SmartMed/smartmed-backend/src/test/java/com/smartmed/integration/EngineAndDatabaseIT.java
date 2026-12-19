@@ -23,12 +23,7 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
-/**
- * Real MongoDB (replica set, transactions on): concurrency engine + persistent ledger.
- * NFR-02/03/04/16: 100+ simultaneous events, no lost/duplicated updates, no negative stock, no partial transactions.
- */
 class EngineAndDatabaseIT extends AbstractIntegrationTest {
-
     @Autowired StockEngine engine;
     @Autowired MongoTemplate mongo;
     @Autowired FailureInjector injector;
@@ -106,7 +101,7 @@ class EngineAndDatabaseIT extends AbstractIntegrationTest {
     }
 
     @Test void fefoConsumesEarliestExpiryFirstAndWritesAllocationRecords() throws Exception {
-        Medicine m = freshMedicine("IT-FEFO", 30, 50);       // first batch expires sooner
+        Medicine m = freshMedicine("IT-FEFO", 30, 50);
         EventResult r = engine.submit(consume("it-fefo", m.id, 45)).future().get(10, TimeUnit.SECONDS);
         assertEquals(2, r.allocations().size());
         assertEquals(30, r.allocations().get(0).quantity());

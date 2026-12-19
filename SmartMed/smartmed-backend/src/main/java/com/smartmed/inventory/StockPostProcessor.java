@@ -11,13 +11,8 @@ import java.util.Map;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Runs after every terminal engine event: writes the audit record (user, timestamp, action, medicine - NFR-17),
- * triggers the inventory evaluation and pushes a real-time update to browsers.
- */
 @Component
 public class StockPostProcessor implements StockEventListener {
-
     private final AuditService audit;
     private final InventoryMonitorService monitor;
     private final WebSocketHub hub;

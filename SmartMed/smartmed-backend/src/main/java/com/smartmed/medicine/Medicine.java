@@ -10,10 +10,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/**
- * Collection 2 - MEDICINES (master record). {@code totalQuantity} is a denormalised sum of the batches,
- * maintained atomically (and idempotently via {@code appliedEventIds}) by the stock ledger.
- */
 @Document("medicines")
 @CompoundIndex(name = "active_name", def = "{'active': 1, 'name': 1}")
 public class Medicine {
@@ -37,7 +33,6 @@ public class Medicine {
     public double avgDailyConsumption;
     public String preferredSupplierId;
     public boolean active = true;
-    /** True for generated demonstration data. */
     public boolean demo;
     public List<String> appliedEventIds = new ArrayList<>();
     public Instant createdAt;

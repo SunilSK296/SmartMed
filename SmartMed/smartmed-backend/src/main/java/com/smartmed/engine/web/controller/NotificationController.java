@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/notifications")
 @PreAuthorize(Roles.ANY)
 public class NotificationController {
-
     private final NotificationService service;
 
     public NotificationController(NotificationService service) {

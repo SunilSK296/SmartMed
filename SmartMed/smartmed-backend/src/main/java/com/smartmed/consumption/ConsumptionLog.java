@@ -7,7 +7,6 @@ import org.springframework.data.mongodb.core.index.CompoundIndexes;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/** Collection 5 - CONSUMPTION_LOG (one row per completed consumption event). */
 @Document("consumption_log")
 @CompoundIndexes({
         @CompoundIndex(name = "medicine_time", def = "{'medicineId': 1, 'consumedAt': -1}"),

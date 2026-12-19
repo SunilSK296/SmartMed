@@ -31,11 +31,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Generic access to the concurrency engine: submit CONSUMPTION / RECEIPT / ADJUSTMENT / WRITE_OFF events. */
 @RestController
 @RequestMapping("/api/v1/stock-events")
 public class StockEventController {
-
     public record StockEventRequest(@NotNull StockEventType type, @NotBlank String medicineId, long quantity,
                                     String department, String batchId, String batchNumber, String supplierId,
                                     LocalDate expiryDate, @Size(max = 200) String reason, @Size(max = 120) String eventId,
@@ -47,10 +45,6 @@ public class StockEventController {
         this.service = service;
     }
 
-    /**
-     * Pharmacy Staff may submit CONSUMPTION; Inventory Managers may submit RECEIPT, ADJUSTMENT and WRITE_OFF.
-     * {@code wait=false} returns 202 immediately; poll {@code GET /stock-events/{id}}.
-     */
     @PostMapping
     @PreAuthorize(Roles.ANY)
     public ResponseEntity<?> submit(@Valid @RequestBody StockEventRequest r,

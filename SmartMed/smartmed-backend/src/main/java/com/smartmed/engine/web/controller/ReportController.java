@@ -14,18 +14,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Reports with JSON, CSV or PDF output ({@code format=json|csv|pdf}). */
 @RestController
 @RequestMapping("/api/v1/reports")
 public class ReportController {
-
     private final ReportService reports;
 
     public ReportController(ReportService reports) {
         this.reports = reports;
     }
 
-    /** Medicine-wise and department-wise consumption (Pharmacy Manager). */
     @GetMapping("/consumption")
     @PreAuthorize(Roles.PHARMACY_MGR)
     public ResponseEntity<?> consumption(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
@@ -39,7 +36,6 @@ public class ReportController {
         };
     }
 
-    /** Current stock position per medicine (both managers). */
     @GetMapping("/stock")
     @PreAuthorize(Roles.MANAGERS)
     public ResponseEntity<?> stock(@RequestParam(defaultValue = "json") String format) {

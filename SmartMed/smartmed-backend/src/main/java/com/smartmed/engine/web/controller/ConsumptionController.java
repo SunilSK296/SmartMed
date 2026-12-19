@@ -33,17 +33,12 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/v1/consumption")
 public class ConsumptionController {
-
     private final ConsumptionService service;
 
     public ConsumptionController(ConsumptionService service) {
         this.service = service;
     }
 
-    /**
-     * Records a single consumption. 201 = applied, 200 = duplicate of an already processed event (idempotent replay),
-     * 202 = accepted but still being processed, 422 = insufficient stock.
-     */
     @PostMapping
     @PreAuthorize(Roles.STAFF)
     public ResponseEntity<Dtos.ConsumptionResponse> record(@Valid @RequestBody ConsumptionRequest r,
@@ -60,10 +55,6 @@ public class ConsumptionController {
         return ResponseEntity.status(res.duplicate() ? HttpStatus.OK : HttpStatus.CREATED).body(body);
     }
 
-    /**
-     * Bulk uploads consumption records via Excel (.xlsx) or CSV file.
-     * Evaluates and records each row through the Concurrency Engine with FEFO batch deduction.
-     */
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(Roles.STAFF)
     public ResponseEntity<ConsumptionUploadResult> upload(@RequestParam("file") MultipartFile file) {
@@ -71,9 +62,6 @@ public class ConsumptionController {
         return ResponseEntity.ok(result);
     }
 
-    /**
-     * Downloads a sample CSV/Excel template for bulk consumption uploads.
-     */
     @GetMapping(value = "/template", produces = "text/csv")
     @PreAuthorize(Roles.STAFF)
     public ResponseEntity<byte[]> template() {

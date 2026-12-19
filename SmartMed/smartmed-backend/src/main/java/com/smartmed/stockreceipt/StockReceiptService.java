@@ -29,13 +29,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
-/**
- * Stock receipt (FR-17): each delivered line becomes a RECEIPT event of the concurrency engine (so it is
- * queued, locked, idempotent and audited like every other stock change) and a STOCK_RECEIPTS record.
- */
 @Service
 public class StockReceiptService {
-
     private final PurchaseOrderService orders;
     private final StockEventService events;
     private final StockReceiptRepository receipts;
@@ -62,7 +57,6 @@ public class StockReceiptService {
         PurchaseOrder po = orders.order(r.purchaseOrderId());
         String base = r.idempotencyKey() == null || r.idempotencyKey().isBlank() ? UUID.randomUUID().toString()
                 : r.idempotencyKey().trim();
-        // Check idempotent replay first so retrying the final receipt on an already-RECEIVED order still succeeds.
         boolean hasExplicitKey = r.idempotencyKey() != null && !r.idempotencyKey().isBlank();
         if (hasExplicitKey && !r.lines().isEmpty()) {
             List<StockReceipt> replayed = new ArrayList<>();
@@ -84,7 +78,6 @@ public class StockReceiptService {
             throw ApiException.conflict("INVALID_STATE", "Order " + po.poNumber + " is " + po.status);
         }
         List<PurchaseOrderItem> items = orders.get(po.id).items();
-        // validate every line before touching stock (all-or-nothing validation), summing multi-batch lines per medicine
         Map<String, Long> pendingByMedicine = new java.util.HashMap<>();
         for (StockReceiptRequest.Line l : r.lines()) {
             PurchaseOrderItem it = items.stream().filter(x -> x.medicineId.equals(l.medicineId())).findFirst()
@@ -102,7 +95,7 @@ public class StockReceiptService {
         for (StockReceiptRequest.Line l : r.lines()) {
             String eventId = eventId(base, l);
             var existing = receipts.findByEventId(eventId);
-            if (existing.isPresent()) {                                   // idempotent retry
+            if (existing.isPresent()) {
                 out.add(existing.get());
                 continue;
             }
@@ -134,7 +127,7 @@ public class StockReceiptService {
                 out.add(receipts.insert(sr));
             } catch (DuplicateKeyException already) {
                 out.add(receipts.findByEventId(eventId).orElseThrow());
-                continue;                                                  // another request completed it first
+                continue;
             }
             orders.applyReceived(po.id, l.medicineId(), l.quantity());
             audit.log("PROCUREMENT", "RECEIPT_RECORDED", "StockReceipt", sr.id, l.medicineId(), it.medicineName,

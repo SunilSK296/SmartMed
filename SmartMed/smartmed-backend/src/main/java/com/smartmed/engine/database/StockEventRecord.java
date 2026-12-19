@@ -11,14 +11,9 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-/**
- * Technical collection STOCK_EVENTS: durable event status + idempotency. The {@code _id} IS the event id,
- * so MongoDB's primary-key uniqueness is the database-backed duplicate detector.
- */
 @Document("stock_events")
 @CompoundIndex(name = "status_submitted", def = "{'status': 1, 'submittedAt': -1}")
 public class StockEventRecord {
-
     public static class AllocationDoc {
         public String batchId;
         public String batchNumber;

@@ -12,13 +12,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/**
- * NFR-07/08: the OS and DAA engine cores are leaf modules - framework-free, independent of each other and of every
- * other SmartMed package - so they can be tested (and replaced) independently. Nothing outside the web layer may
- * depend on the web layer. Verified by scanning the import statements of the real source tree.
- */
 class ModuleDependencyTest {
-
     private static final Path ROOT = Path.of("src/main/java/com/smartmed");
     private static final Pattern IMPORT = Pattern.compile("^import\\s+(static\\s+)?([\\w.]+);", Pattern.MULTILINE);
 

@@ -8,7 +8,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ReportWritersTest {
-
     @Test void csvEscapesQuotesCommasAndNewlines() {
         String csv = new String(new CsvWriter().row("a,b", "say \"hi\"", "line1\nline2", 5).bytes(), StandardCharsets.UTF_8);
         assertTrue(csv.contains("\"a,b\",\"say \"\"hi\"\"\",\"line1\nline2\",5\r\n"));
@@ -32,7 +31,6 @@ class ReportWritersTest {
         int pages = (int) s.split("/Type /Page /Parent", -1).length - 1;
         assertTrue(pages >= 4, "expected multiple pages, got " + pages);
         assertTrue(s.contains("/Count " + pages));
-        // xref offsets must point at "N 0 obj"
         int xrefPos = Integer.parseInt(s.substring(s.lastIndexOf("startxref") + 10, s.lastIndexOf("%%EOF")).trim());
         assertTrue(s.substring(xrefPos).startsWith("xref"));
         String[] xl = s.substring(xrefPos).split("\n");

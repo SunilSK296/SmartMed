@@ -10,10 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
 
-/** Authenticates the WebSocket handshake with the JWT passed as {@code ?token=}; the role is kept on the session. */
 @Component
 public class JwtHandshakeInterceptor implements HandshakeInterceptor {
-
     private final JwtService jwt;
 
     public JwtHandshakeInterceptor(JwtService jwt) {

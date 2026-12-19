@@ -3,10 +3,8 @@ package com.smartmed.reports;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-/** RFC 4180 CSV with protection against spreadsheet formula injection. */
 public final class CsvWriter {
-
-    private final StringBuilder sb = new StringBuilder("\uFEFF");   // BOM: Excel opens UTF-8 correctly
+    private final StringBuilder sb = new StringBuilder("\uFEFF");
 
     public CsvWriter row(List<?> cells) {
         for (int i = 0; i < cells.size(); i++) {
@@ -29,7 +27,7 @@ public final class CsvWriter {
         }
         String s = String.valueOf(o);
         if (!s.isEmpty() && (o instanceof CharSequence) && "=+-@\t\r".indexOf(s.charAt(0)) >= 0) {
-            s = "'" + s;                                                  // neutralise formulas
+            s = "'" + s;
         }
         if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
             s = "\"" + s.replace("\"", "\"\"") + "\"";

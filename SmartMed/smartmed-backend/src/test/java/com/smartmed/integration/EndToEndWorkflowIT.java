@@ -8,47 +8,36 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Complete workflow (FR-04..FR-20): consumption -> low/critical stock -> alert -> restock task in the heap ->
- * approval -> purchase order -> stock receipt -> stock restored, order received, task fulfilled -> reports.
- */
 class EndToEndWorkflowIT extends AbstractIntegrationTest {
-
     @Test void consumptionToRestockReceipt() {
         String staff = staff();
         String inv = inventory();
         String mgr = manager();
-        String med = medicineId("AZI", staff);                           // seeded well stocked (400 tablets, reorder 150)
+        String med = medicineId("AZI", staff);
 
-        // 1. staff consume enough to fall below the reorder level
         for (int i = 0; i < 4; i++) {
             Api c = post("/api/v1/consumption", staff, Map.of("medicineId", med, "quantity", 80, "department", "ICU"));
             assertEquals(201, c.status(), c.body());
             assertTrue(c.json().get("latencyMs").asLong() < 1000);
         }
-        // idempotent replay returns 200 and does not deduct again
         Api first = post("/api/v1/consumption", staff, Map.of("medicineId", med, "quantity", 5, "department", "ICU", "eventId", "e2e-replay"));
         Api replay = post("/api/v1/consumption", staff, Map.of("medicineId", med, "quantity", 5, "department", "ICU", "eventId", "e2e-replay"));
         assertEquals(201, first.status());
         assertEquals(200, replay.status());
         assertTrue(replay.json().get("duplicate").asBoolean());
-        // insufficient stock
         assertEquals(422, post("/api/v1/consumption", staff, Map.of("medicineId", med, "quantity", 100000, "department", "ICU")).status());
 
-        // 2. low/critical alert + restock task appear (asynchronous monitor)
         assertTrue(eventually(10_000, () -> alertExists(staff, med)), "alert not raised");
         assertTrue(eventually(10_000, () -> taskFor(inv, med) != null), "restock task not created");
         JsonNode task = taskFor(inv, med);
         assertEquals("OPEN", task.get("status").asText());
         assertTrue(task.get("priorityScore").asDouble() > 0);
 
-        // 3. the heap reflects exactly the persisted OPEN tasks
         JsonNode heap = get("/api/v1/engines/daa/heap", inv).json();
         assertTrue(heap.get("validHeap").asBoolean());
         assertTrue(heap.get("indexConsistent").asBoolean());
         assertEquals(get("/api/v1/restock/tasks/priority", inv).json().size(), heap.get("size").asInt());
 
-        // 4. approve -> order -> send -> receive
         String taskId = task.get("id").asText();
         assertEquals(200, post("/api/v1/restock/tasks/" + taskId + "/approve", inv, Map.of("note", "approved in IT")).status());
         assertEquals(409, post("/api/v1/restock/tasks/" + taskId + "/approve", inv, Map.of("note", "again")).status());
@@ -63,17 +52,14 @@ class EndToEndWorkflowIT extends AbstractIntegrationTest {
                 List.of(Map.of("medicineId", med, "batchNumber", "IT-NEW-1", "quantity", 500, "expiryDate", LocalDate.now().plusYears(2).toString()))));
         assertEquals(201, rcpt.status(), rcpt.body());
         assertEquals(before + 500, get("/api/v1/medicines/" + med, staff).json().get("totalQuantity").asLong());
-        // retrying the same receipt does not add stock twice
         assertEquals(201, post("/api/v1/stock-receipts", inv, Map.of("purchaseOrderId", poId, "idempotencyKey", "e2e-rcpt-1", "lines",
                 List.of(Map.of("medicineId", med, "batchNumber", "IT-NEW-1", "quantity", 500, "expiryDate", LocalDate.now().plusYears(2).toString())))).status());
         assertEquals(before + 500, get("/api/v1/medicines/" + med, staff).json().get("totalQuantity").asLong());
         assertEquals("RECEIVED", get("/api/v1/purchase-orders/" + poId, inv).json().get("order").get("status").asText());
         assertEquals("FULFILLED", get("/api/v1/restock/tasks/" + taskId, inv).json().get("status").asText());
-        // over-receipt is refused
         assertEquals(409, post("/api/v1/stock-receipts", inv, Map.of("purchaseOrderId", poId, "lines",
                 List.of(Map.of("medicineId", med, "batchNumber", "IT-NEW-2", "quantity", 1, "expiryDate", LocalDate.now().plusYears(2).toString())))).status());
 
-        // 5. notifications were created for the managers
         assertTrue(get("/api/v1/notifications", mgr).json().size() > 0);
     }
 

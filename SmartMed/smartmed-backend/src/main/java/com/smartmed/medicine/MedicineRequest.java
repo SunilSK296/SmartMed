@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
-/** Create/update payload of a medicine master record. {@code version} enables optimistic locking on update. */
 public record MedicineRequest(
         @NotBlank @Size(max = 40) String code,
         @NotBlank @Size(max = 120) String name,

@@ -28,11 +28,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Medicine master data. Everybody may search/view; only the Pharmacy Manager may change it. */
 @RestController
 @RequestMapping("/api/v1")
 public class MedicineController {
-
     private final MedicineService service;
     private final DtoMapper mapper;
 
@@ -72,7 +70,6 @@ public class MedicineController {
         return mapper.medicine(service.update(id, r));
     }
 
-    /** 204 if the medicine was physically deleted, 200 with a message if it was only deactivated. */
     @DeleteMapping("/medicines/{id}")
     @PreAuthorize(Roles.PHARMACY_MGR)
     public ResponseEntity<?> delete(@PathVariable String id) {
@@ -81,8 +78,6 @@ public class MedicineController {
                 : ResponseEntity.ok(java.util.Map.of("deactivated", true,
                 "message", "Medicine has history and was deactivated instead of deleted"));
     }
-
-    // ------------------------------------------------------------------ categories
 
     @GetMapping("/medicine-types")
     @PreAuthorize(Roles.ANY)

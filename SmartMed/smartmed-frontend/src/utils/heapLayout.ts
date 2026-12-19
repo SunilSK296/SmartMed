@@ -1,10 +1,5 @@
 export interface Positioned { index: number; parent: number; x: number; y: number; level: number }
 
-/**
- * Tree layout of an array-backed 4-ary heap:
- * Level L starts at index (4^L - 1) / 3 and contains 4^L nodes.
- * Level = floor(log4(3*i + 1)). Parent = floor((i - 1) / 4).
- */
 export function layoutHeap(size: number, width: number, levelGap = 86, top = 34): Positioned[] {
   const out: Positioned[] = []
   for (let i = 0; i < size; i++) {

@@ -13,10 +13,8 @@ export default function ConsumptionEntryPage() {
   const meta = useFetch(() => MetaApi.get(), [])
   const recent = useFetch(() => ConsumptionApi.history({ size: 6 }), [])
 
-  // Mode: single entry vs upload with excel sheet
   const [tab, setTab] = useState<'single' | 'excel'>('single')
 
-  // Single entry form state
   const [medicine, setMedicine] = useState<Medicine | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [department, setDepartment] = useState('')
@@ -26,7 +24,6 @@ export default function ConsumptionEntryPage() {
   const [error, setError] = useState<string>()
   const [key, setKey] = useState(() => newKey('ui'))
 
-  // Excel sheet upload state
   const [file, setFile] = useState<File | null>(null)
   const [uploadBusy, setUploadBusy] = useState(false)
   const [uploadResult, setUploadResult] = useState<ConsumptionUploadResponse | null>(null)

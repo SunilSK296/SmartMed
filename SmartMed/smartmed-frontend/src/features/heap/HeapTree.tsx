@@ -1,7 +1,6 @@
 import { heapHeight, layoutHeap } from '../../utils/heapLayout'
 import type { HeapNode } from '../../types'
 
-/** SVG rendering of the 4-ary heap exactly as held by the backend (array index -> position). Nothing here is simulated. */
 export function HeapTree({ nodes, highlightId }: { nodes: HeapNode[]; highlightId?: string }) {
   if (nodes.length === 0) return null
   const levels = Math.floor(Math.log(3 * (nodes.length - 1) + 1) / Math.log(4)) + 1

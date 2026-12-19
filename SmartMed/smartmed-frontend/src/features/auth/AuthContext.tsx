@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(async () => {
-    try { await AuthApi.logout() } catch { /* token may already be invalid */ }
+    try { await AuthApi.logout() } catch {   }
     clear()
   }, [clear])
 

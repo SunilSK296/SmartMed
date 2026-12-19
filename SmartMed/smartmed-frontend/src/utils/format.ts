@@ -15,7 +15,6 @@ export const titleCase = (s?: string) => (s ?? '').toLowerCase().split('_').map(
 
 export const relativeDays = (days: number) => (days < 0 ? `expired ${Math.abs(days)}d ago` : days === 0 ? 'expires today' : `in ${days}d`)
 
-/** Collision-safe idempotency key for one logical user action (survives double clicks and retries). */
 export const newKey = (prefix: string) => `${prefix}-${crypto.randomUUID()}`
 
 export const toIsoDate = (d: Date) => d.toISOString().slice(0, 10)

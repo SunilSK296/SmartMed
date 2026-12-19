@@ -2,7 +2,6 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type Sele
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-// ---------------------------------------------------------------- Button
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'success'
 const variants: Record<Variant, string> = {
   primary: 'bg-navy-700 text-white hover:bg-navy-800 focus-visible:ring-navy-500',
@@ -29,7 +28,6 @@ export function Spinner({ size = 20 }: { size?: number }) {
   return <svg className="animate-spin" width={size} height={size} viewBox="0 0 24 24" fill="none" aria-label="loading"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity=".25" /><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" /></svg>
 }
 
-// ---------------------------------------------------------------- layout atoms
 export function Card({ title, actions, children, className, pad = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
     <section className={cx('rounded-xl border border-slate-200 bg-white shadow-card', className)}>
@@ -99,14 +97,15 @@ export function StatCard({ label, value, hint, tone = 'slate', onClick }: { labe
   )
 }
 
-// ---------------------------------------------------------------- states
 export function Loading({ label = 'Loading...' }: { label?: string }) {
   return <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500"><Spinner /> {label}</div>
 }
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-1 py-10 text-center">
-      <div className="text-3xl" aria-hidden>🗂️</div>
+      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+      </div>
       <div className="text-sm font-semibold text-slate-700">{title}</div>
       {hint && <div className="max-w-sm text-xs text-slate-500">{hint}</div>}
       {action && <div className="mt-2">{action}</div>}
@@ -123,7 +122,6 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   )
 }
 
-// ---------------------------------------------------------------- forms
 export function Field({ label, error, hint, children, className }: { label: string; error?: string; hint?: string; children: ReactNode; className?: string }) {
   return (
     <label className={cx('block', className)}>
@@ -138,7 +136,6 @@ export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p}
 export const Select = (p: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('input', p.className)} />
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cx('input', p.className)} />
 
-// ---------------------------------------------------------------- dialogs
 export function Modal({ open, title, onClose, children, footer, wide }: { open: boolean; title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -175,7 +172,6 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', 
   )
 }
 
-// ---------------------------------------------------------------- table + pagination
 export interface Column<T> { header: string; cell: (row: T) => ReactNode; className?: string; hideBelow?: 'md' | 'lg' }
 export function DataTable<T>({ columns, rows, rowKey, onRowClick, empty }: { columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string; onRowClick?: (r: T) => void; empty?: ReactNode }) {
   if (rows.length === 0) return <>{empty ?? <EmptyState title="Nothing to show" />}</>
@@ -209,7 +205,6 @@ export function Pagination({ page, totalPages, total, onPage }: { page: number; 
   )
 }
 
-/** Horizontal 0..1 bar used for the four priority factors. */
 export function Meter({ value, tone = 'bg-navy-500', label }: { value: number; tone?: string; label?: string }) {
   return (
     <div className="flex items-center gap-2" title={label}>

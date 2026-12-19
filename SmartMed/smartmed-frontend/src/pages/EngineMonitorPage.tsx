@@ -30,7 +30,6 @@ export default function EngineMonitorPage() {
   useRealtime(['engine-metrics'], (m) => { setLive((m.payload as { os: OsMetrics }).os); setStamp(Date.now()) })
   useEffect(() => { if (os.data) { setLive(os.data); setStamp(Date.now()) } }, [os.data])
   useEffect(() => {
-    // NFR-20: metrics refreshed within 5 s - poll as a fallback if the WebSocket is not delivering
     const poll = window.setInterval(() => { os.reload(); status.reload() }, 4000)
     const tick = window.setInterval(() => setNow(Date.now()), 1000)
     return () => { window.clearInterval(poll); window.clearInterval(tick) }

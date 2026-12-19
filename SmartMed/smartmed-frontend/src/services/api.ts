@@ -4,7 +4,6 @@ import type { ApiErrorBody } from '../types'
 const TOKEN_KEY = 'smartmed.token'
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1'
 
-/** The JWT lives in sessionStorage: it disappears when the tab is closed and is never sent to other origins. */
 export const tokenStore = {
   get: () => sessionStorage.getItem(TOKEN_KEY),
   set: (t: string) => sessionStorage.setItem(TOKEN_KEY, t),
@@ -31,7 +30,6 @@ api.interceptors.response.use(
   },
 )
 
-/** Human readable message from any API failure. */
 export function errorMessage(e: unknown): string {
   if (axios.isAxiosError<ApiErrorBody>(e)) {
     if (!e.response) return 'Cannot reach the server. Is the backend running?'
@@ -46,7 +44,6 @@ export function errorCode(e: unknown): string | undefined {
   return axios.isAxiosError<ApiErrorBody>(e) ? e.response?.data?.code : undefined
 }
 
-/** Downloads a binary/text endpoint with the auth header and saves it (a plain <a href> would miss the token). */
 export async function downloadFile(path: string, params: Record<string, unknown>, fallbackName: string) {
   const r = await api.get(path, { params, responseType: 'blob' })
   const cd = (r.headers['content-disposition'] as string | undefined) ?? ''

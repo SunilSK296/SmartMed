@@ -3,7 +3,6 @@ import { tokenStore } from './api'
 export interface RealtimeMessage { type: string; payload: Record<string, unknown> }
 type Listener = (m: RealtimeMessage) => void
 
-/** One shared WebSocket (JWT in the query string) with automatic reconnect and fan-out to subscribers. */
 class SocketManager {
   private ws: WebSocket | null = null
   private listeners = new Set<Listener>()
@@ -26,7 +25,7 @@ class SocketManager {
     this.ws = ws
     ws.onopen = () => { this.retry = 0; this.statusListeners.forEach((l) => l(true)) }
     ws.onmessage = (e) => {
-      try { const m = JSON.parse(e.data as string) as RealtimeMessage; this.listeners.forEach((l) => l(m)) } catch { /* ignore malformed frame */ }
+      try { const m = JSON.parse(e.data as string) as RealtimeMessage; this.listeners.forEach((l) => l(m)) } catch {   }
     }
     ws.onclose = () => {
       this.statusListeners.forEach((l) => l(false))

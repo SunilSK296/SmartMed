@@ -3,7 +3,6 @@ import { errorMessage } from '../services/api'
 
 export interface FetchState<T> { data: T | undefined; loading: boolean; error: string | undefined; reload: () => void; setData: (d: T) => void }
 
-/** Loads data when the dependencies change; ignores responses of stale requests; exposes reload(). */
 export function useFetch<T>(loader: () => Promise<T>, deps: unknown[] = []): FetchState<T> {
   const [data, setData] = useState<T>()
   const [loading, setLoading] = useState(true)

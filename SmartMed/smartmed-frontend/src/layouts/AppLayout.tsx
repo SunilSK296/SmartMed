@@ -31,7 +31,7 @@ export function AppLayout() {
               {g.items.map((i) => (
                 <NavLink key={i.to} to={i.to} end={i.end} onClick={() => setOpen(false)}
                   className={({ isActive }) => cx('flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition', isActive ? 'bg-navy-700 font-semibold text-white' : 'text-slate-300 hover:bg-navy-800 hover:text-white')}>
-                  <span className="w-5 text-center" aria-hidden>{i.icon}</span>{i.label}
+                  <span className="inline-flex h-5 w-6 items-center justify-center rounded bg-navy-800/80 text-[10px] font-bold tracking-tight text-navy-200" aria-hidden>{i.icon}</span>{i.label}
                 </NavLink>
               ))}
             </div>
@@ -45,7 +45,9 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5">
-          <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">☰</button>
+          <button className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+          </button>
           <div className="hidden text-sm text-slate-500 lg:block">Hospital pharmacy - real-time stock &amp; restock dispatcher</div>
           <div className="flex items-center gap-3">
             <span className={cx('hidden items-center gap-1.5 text-xs sm:flex', live ? 'text-emerald-700' : 'text-slate-400')} title="WebSocket connection for live updates">

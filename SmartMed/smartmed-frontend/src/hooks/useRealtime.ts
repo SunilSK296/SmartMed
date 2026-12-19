@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { socket, type RealtimeMessage } from '../services/socket'
 
-/** Subscribes to WebSocket messages of the given types (e.g. 'stock-update', 'notification'). */
 export function useRealtime(types: string[], handler: (m: RealtimeMessage) => void) {
   const h = useRef(handler)
   h.current = handler

@@ -2,7 +2,6 @@ import type { ReorderTask } from '../../types'
 import { Meter } from '../../components/ui'
 import { fmtNumber } from '../../utils/format'
 
-/** The four normalised factors of the priority formula for one task. */
 export function PriorityBreakdown({ task }: { task: ReorderTask }) {
   return (
     <div className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">

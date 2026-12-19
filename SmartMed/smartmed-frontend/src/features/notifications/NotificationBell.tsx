@@ -6,7 +6,6 @@ import { useToast } from '../../components/Toast'
 import { Badge, cx } from '../../components/ui'
 import { fmtDateTime } from '../../utils/format'
 
-/** Bell with unread counter; new notifications arrive over the WebSocket and raise a toast (FR-20). */
 export function NotificationBell() {
   const toast = useToast()
   const [open, setOpen] = useState(false)

@@ -5,7 +5,6 @@ import type { Medicine } from '../types'
 import { StatusBadge, Spinner } from './ui'
 import { fmtNumber } from '../utils/format'
 
-/** Type-ahead medicine picker backed by the search API (never loads the full catalogue). */
 export function MedicineSelect({ value, onChange, placeholder = 'Search medicine by name or code...', activeOnly = true }: {
   value: Medicine | null; onChange: (m: Medicine | null) => void; placeholder?: string; activeOnly?: boolean
 }) {
